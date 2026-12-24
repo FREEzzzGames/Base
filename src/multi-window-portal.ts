@@ -6,9 +6,9 @@ type MiniId = "live" | "chat" | "radio";
 type MiniWindow = { open:boolean; minimized:boolean; x:number; y:number; width:number; height:number; z:number; minWidth:number; minHeight:number };
 
 const windows:Record<MiniId,MiniWindow> = {
-  live:{open:false,minimized:false,x:60,y:70,width:300,height:205,z:30,minWidth:220,minHeight:150},
+  live:{open:false,minimized:false,x:60,y:70,width:320,height:260,z:30,minWidth:260,minHeight:160},
   chat:{open:false,minimized:false,x:48,y:250,width:340,height:360,z:40,minWidth:250,minHeight:220},
-  radio:{open:false,minimized:false,x:50,y:555,width:330,height:72,z:50,minWidth:210,minHeight:64},
+  radio:{open:false,minimized:false,x:50,y:555,width:330,height:116,z:50,minWidth:250,minHeight:112},
 };
 let nextZ=60;
 let focusedWindow:MiniId|null=null;
@@ -141,14 +141,20 @@ function syncDomChildren(container:Element,template:Element):void{
 function esc(s:string){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]||c));}
 function focus(id:MiniId){windows[id].z=nextZ++;}
 function toggleFocus(id:MiniId){focusedWindow=focusedWindow===id?null:id;focus(id);saveWindowLayout();render();}
+function windowBounds(){
+  const area=document.querySelector(".portal-workspace > main")?.getBoundingClientRect();
+  const top=(area?.top??0)+4;
+  const pager=document.querySelector(".home-screen-pagination")?.getBoundingClientRect();
+  const bottom=(pager?.height?pager.top:area?.bottom??window.innerHeight)-4;
+  return {top,bottom,maxWidth:window.innerWidth-16,maxHeight:Math.max(80,bottom-top)};
+}
 function fitWindow(id:MiniId){
   const w=windows[id];
-  const maxWidth=Math.max(180,Math.min(window.innerWidth-16,window.innerWidth-8));
-  const maxHeight=Math.max(180,Math.min(window.innerHeight-64,window.innerHeight-16));
-  w.width=Math.min(Math.max(w.width,Math.min(w.minWidth,maxWidth)),maxWidth);
-  w.height=Math.min(Math.max(w.height,Math.min(w.minHeight,maxHeight)),maxHeight);
-  w.x=Math.max(4,Math.min(Math.max(4,window.innerWidth-w.width-4),w.x));
-  w.y=Math.max(4,Math.min(Math.max(4,window.innerHeight-w.height-8),w.y));
+  const {top,bottom,maxWidth,maxHeight}=windowBounds();
+  w.width=Math.min(Math.max(w.width,w.minWidth),maxWidth);
+  w.height=Math.min(Math.max(w.height,w.minHeight),maxHeight);
+  w.x=Math.max(4,Math.min(window.innerWidth-w.width-4,w.x));
+  w.y=Math.max(4,Math.min(bottom-w.height,Math.max(top,w.y)));
 }
 function open(id:MiniId){
   fitWindow(id);
@@ -160,22 +166,16 @@ function open(id:MiniId){
   render();
 }
 function minimize(id:MiniId){windows[id].minimized=true;if(focusedWindow===id)focusedWindow=null;saveWindowLayout();render();}
-function restore(id:MiniId){windows[id].open=true;windows[id].minimized=false;focusedWindow=id;focus(id);saveWindowLayout();render();}
+function restore(id:MiniId){windows[id].open=true;windows[id].minimized=false;focusedWindow=id==="radio"?null:id;focus(id);saveWindowLayout();render();}
 function close(id:MiniId){if(id==="live"&&windows.live.open)window.dispatchEvent(new CustomEvent("freezzz:live-window-closed",{detail:{name:liveName}}));windows[id].open=false;windows[id].minimized=false;if(focusedWindow===id)focusedWindow=null;saveWindowLayout();render();}
-function toggle(id:MiniId){windows[id].open?close(id):open(id);}
+function toggle(id:MiniId){if(windows[id].open&&windows[id].minimized)restore(id);else windows[id].open?close(id):open(id);}
 function resizeHandle(id:MiniId){
   return '<span class="portal-mw-resize portal-mw-resize-se" data-mw-resize="'+id+'" aria-hidden="true"></span>';
 }
 function resizeWindow(id:MiniId,startX:number,startY:number,startW:number,startH:number,evX:number,evY:number){
   const w=windows[id];
-  const width=Math.min(
-    Math.max(w.minWidth,startW+(evX-startX)),
-    Math.max(w.minWidth,window.innerWidth-8)
-  );
-  const height=Math.min(
-    Math.max(w.minHeight,startH+(evY-startY)),
-    Math.max(w.minHeight,window.innerHeight-16)
-  );
+  const width=Math.min(Math.max(w.minWidth,startW+evX-startX),window.innerWidth-w.x-4);
+  const height=Math.min(Math.max(w.minHeight,startH+evY-startY),windowBounds().bottom-w.y);
   w.width=width;
   w.height=height;
   const el=layer?.querySelector<HTMLElement>('[data-mw="'+id+'"]');
@@ -195,15 +195,15 @@ function render(){
       const src=liveEmbedUrl(s,liveReplay?"replay":liveSource,window.location.hostname);
       out.push('<section class="portal-mw portal-mw-live '+(focusedWindow==="live"?"portal-mw-focused":"") + '" data-mw="live" style="left:'+windows.live.x+'px;top:'+windows.live.y+'px;width:'+windows.live.width+'px;height:'+windows.live.height+'px;z-index:'+windows.live.z+';--live-panel-alpha:'+liveOpacity+'">'+
         '<header class="portal-mw-head" data-mw-drag="live"><strong>📺 '+esc(s.name)+'</strong><div>'+
-        '<button data-mw-source="twitch" class="'+(!liveReplay&&liveSource==="twitch"?"active":"")+'">T</button>'+
-        '<button data-mw-source="youtube" class="'+(!liveReplay&&liveSource==="youtube"?"active":"")+'">Y</button>'+
-        '<button data-mw-replay type="button" class="'+(liveReplay?"active":"")+'" '+(!s.lastRecordingUrl?"disabled":"")+' title="Последняя запись">↻</button><label class="portal-mw-opacity" title="Прозрачность окна">◐<input data-mw-opacity type="range" min="20" max="100" step="5" value="'+Math.round(liveOpacity*100)+'" aria-label="Прозрачность окна"></label><button data-mw-minimize="live" type="button" aria-label="Свернуть окно" title="Свернуть">−</button><button data-mw-focus="live" type="button" aria-label="Режим фокуса" title="Развернуть / восстановить">'+(focusedWindow==="live"?"↙":"⛶")+'</button><button data-mw-close="live" type="button">×</button></div></header>'+
+        '<button data-mw-source="twitch" aria-label="Twitch" class="'+(!liveReplay&&liveSource==="twitch"?"active":"")+'">T</button>'+
+        '<button data-mw-source="youtube" aria-label="YouTube" class="'+(!liveReplay&&liveSource==="youtube"?"active":"")+'">Y</button>'+
+        '<button data-mw-replay type="button" class="'+(liveReplay?"active":"")+'" '+(!s.lastRecordingUrl?"disabled":"")+' title="Последняя запись">↻</button><label class="portal-mw-opacity" title="Прозрачность окна">◐<input data-mw-opacity type="range" min="20" max="100" step="5" value="'+Math.round(liveOpacity*100)+'" aria-label="Прозрачность окна"></label><button data-mw-minimize="live" type="button" aria-label="Свернуть окно" title="Свернуть">−</button><button data-mw-focus="live" type="button" aria-label="Режим фокуса" title="Развернуть / восстановить">'+(focusedWindow==="live"?"↙":"⛶")+'</button><button data-mw-close="live" aria-label="Закрыть LIVE" type="button">×</button></div></header>'+
         '<div class="portal-mw-live-body">'+(src?'<iframe src="'+esc(src)+'" title="'+esc(s.name)+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>':'LIVE unavailable')+'</div>'+resizeHandle("live")+'</section>');
     }
   }
   if(windows.chat.open&&!windows.chat.minimized){
     out.push('<section class="portal-mw portal-mw-chat '+(focusedWindow==="chat"?"portal-mw-focused":"") + '" data-mw="chat" style="left:'+windows.chat.x+'px;top:'+windows.chat.y+'px;width:'+windows.chat.width+'px;height:'+windows.chat.height+'px;z-index:'+windows.chat.z+'">'+
-      '<header class="portal-mw-head" data-mw-drag="chat"><strong>💬 '+esc(telegramPopupChat?.title||"CHAT")+'</strong><div><button data-mw-chat-open type="button" title="Открыть CHAT">↗</button><button data-mw-minimize="chat" type="button" aria-label="Свернуть окно" title="Свернуть">−</button><button data-mw-focus="chat" type="button" aria-label="Режим фокуса" title="Развернуть / восстановить">'+(focusedWindow==="chat"?"↙":"⛶")+'</button><button data-mw-close="chat">×</button></div></header>'+
+      '<header class="portal-mw-head" data-mw-drag="chat"><strong>💬 '+esc(telegramPopupChat?.title||"CHAT")+'</strong><div><button data-mw-chat-open type="button" title="Открыть CHAT">↗</button><button data-mw-minimize="chat" type="button" aria-label="Свернуть окно" title="Свернуть">−</button><button data-mw-focus="chat" type="button" aria-label="Режим фокуса" title="Развернуть / восстановить">'+(focusedWindow==="chat"?"↙":"⛶")+'</button><button data-mw-close="chat" aria-label="Закрыть CHAT">×</button></div></header>'+
       '<div class="portal-mw-chat-list">'+(telegramPopupMessages.length
         ? telegramPopupMessages.map(m=>'<p class="'+(m.outgoing?"outgoing":"")+'" data-mw-chat-message-key="'+esc(m.id)+'"><b>'+esc(m.senderName)+'</b><span>'+popupMessageText(m)+'</span>'+popupMessageExpandControl(m)+'</p>').join("")
         : '<div class="portal-mw-chat-empty">'+esc(telegramPopupChat?"Нет сообщений":"Откройте CHAT и выберите диалог")+'</div>')+'</div>'+
@@ -211,7 +211,7 @@ function render(){
   }
   if(windows.radio.open&&!windows.radio.minimized){
     out.push('<section class="portal-mw portal-mw-radio '+(focusedWindow==="radio"?"portal-mw-focused":"") + '" data-mw="radio" style="left:'+windows.radio.x+'px;top:'+windows.radio.y+'px;width:'+windows.radio.width+'px;height:'+windows.radio.height+'px;z-index:'+windows.radio.z+'">'+
-      '<header class="portal-mw-head" data-mw-drag="radio"><strong>🎵 RADIO</strong><div><button data-mw-settings-open type="button" aria-label="Настройки рабочего пространства" title="Настройки">⚙</button><button data-mw-minimize="radio" type="button" aria-label="Свернуть окно" title="Свернуть">−</button><button data-mw-focus="radio" type="button" aria-label="Открыть полный экран RADIO" title="Открыть полноценный раздел RADIO">'+(focusedWindow==="radio"?"↙":"⛶")+'</button><button data-mw-close="radio">×</button></div></header>'+
+      '<header class="portal-mw-head" data-mw-drag="radio"><strong>🎵 RADIO</strong><div><button data-mw-settings-open type="button" aria-label="Настройки рабочего пространства" title="Настройки">⚙</button><button data-mw-minimize="radio" type="button" aria-label="Свернуть окно" title="Свернуть">−</button><button data-mw-focus="radio" type="button" aria-label="Открыть полный экран RADIO" title="Открыть полноценный раздел RADIO">'+(focusedWindow==="radio"?"↙":"⛶")+'</button><button data-mw-close="radio" aria-label="Закрыть RADIO">×</button></div></header>'+
       '<div class="portal-mw-radio-body"><div class="portal-mw-radio-now"><span class="portal-mw-radio-title">'+esc(radioStationName||"INTERNET RADIO")+'</span><span class="portal-mw-radio-state">'+esc(radioStatus.toUpperCase())+'</span></div><div class="portal-mw-wave" data-playing="'+(radioStatus==="playing"?"true":"false")+'" aria-label="Audio playback visualization">'+Array.from({length:18},(_,i)=>'<i style="--bar:'+(i%5+2)+'"></i>').join("")+'</div><div class="portal-mw-radio-controls"><button data-mw-radio="play" aria-label="Play">▶</button><button data-mw-radio="pause" aria-label="Pause">Ⅱ</button><button data-mw-radio="stop" aria-label="Stop">■</button></div></div></section>');
   }
   out.push('<section class="portal-mw-settings" role="dialog" aria-label="Настройки рабочего пространства">'+
@@ -219,16 +219,11 @@ function render(){
     '<label class="portal-mw-setting-row"><span><b>Уменьшить анимацию</b><input data-mw-setting-motion type="checkbox" '+(workspaceSettings.reduceMotion?'checked':'')+'></span></label>'+
     '<label class="portal-mw-setting-row"><span><b>Прозрачность окон</b><span data-mw-opacity-value>'+Math.round(workspaceSettings.windowOpacity*100)+'%</span></span><input data-mw-setting-opacity type="range" min="55" max="100" step="1" value="'+Math.round(workspaceSettings.windowOpacity*100)+'" aria-label="Прозрачность окон"></label>'+
     '<button class="portal-mw-settings-reset" data-mw-settings-reset type="button">СБРОСИТЬ НАСТРОЙКИ</button></section>');
-  const taskItems=(Object.keys(windows) as MiniId[]).filter(id=>windows[id].open).map(id=>'<button type="button" class="portal-os-task" data-os-restore="'+id+'" aria-label="Восстановить '+id+'">'+(id==="live"?"📺 LIVE":id==="chat"?"💬 CHAT":"♫ RADIO")+'</button>').join("");
+  const taskItems=(Object.keys(windows) as MiniId[]).filter(id=>windows[id].open&&windows[id].minimized).map(id=>'<button type="button" class="portal-os-task" data-os-restore="'+id+'" aria-label="Восстановить '+id+'">'+(id==="live"?"📺 LIVE":id==="chat"?"💬 CHAT":"♫ RADIO")+'</button>').join("");
   out.push('<nav class="portal-os-taskbar" aria-label="Открытые приложения" '+(taskItems?"":"hidden")+'>'+taskItems+'</nav>');
   const template=document.createElement("div");
   template.innerHTML=out.join("");
   syncDomChildren(layer,template);
-  // Dock restore controls into the portal's real bottom toolbar instead of
-  // leaving a fixed overlay above the HOME cards.
-  const taskbar=layer.querySelector<HTMLElement>(".portal-os-taskbar");
-  const toolbar=document.querySelector<HTMLElement>(".portal-toolbar");
-  if(taskbar&&toolbar)toolbar.append(taskbar);
   bind();
 }
 
@@ -273,7 +268,7 @@ function bind(){
     if(id in windows&&focusedWindow!==id){focus(id);saveWindowLayout();el.style.zIndex=String(windows[id].z);}
   });
   layer?.querySelectorAll<HTMLElement>("[data-mw-drag]").forEach(h=>h.onpointerdown=e=>{
-    if((e.target as HTMLElement).closest("button"))return;
+    if((e.target as HTMLElement).closest("button,input,label"))return;
     const id=h.dataset.mwDrag as MiniId,w=windows[id];
     const pointer=e as PointerEvent;
     const sx=pointer.clientX,sy=pointer.clientY,ox=w.x,oy=w.y;
@@ -281,9 +276,10 @@ function bind(){
     const move=(ev:PointerEvent)=>{
       if(ev.pointerId!==pointer.pointerId)return;
       const maxX=Math.max(4,window.innerWidth-w.width-4);
-      const maxY=Math.max(4,window.innerHeight-w.height-8);
+      const {top,bottom}=windowBounds();
+      const maxY=Math.max(top,bottom-w.height);
       w.x=Math.max(4,Math.min(maxX,ox+ev.clientX-sx));
-      w.y=Math.max(4,Math.min(maxY,oy+ev.clientY-sy));
+      w.y=Math.max(top,Math.min(maxY,oy+ev.clientY-sy));
       const el=layer?.querySelector<HTMLElement>('[data-mw="'+id+'"]');
       if(el){el.style.left=w.x+"px";el.style.top=w.y+"px";}
     };
@@ -378,23 +374,28 @@ function bind(){
 }
 
 
+function dismissWindows(){
+  if(windows.live.open)window.dispatchEvent(new CustomEvent("freezzz:live-window-closed",{detail:{name:liveName}}));
+  for(const windowId of Object.keys(windows) as MiniId[]){
+    windows[windowId].open=false;
+    windows[windowId].minimized=false;
+  }
+  focusedWindow=null;
+  settingsOpen=false;
+  layer?.classList.remove("portal-mw-settings-open");
+  saveWindowLayout();
+  render();
+}
+
 function intercept(){
   document.addEventListener("click",e=>{
-    const target=e.target as HTMLElement;
     const el=(e.target as HTMLElement).closest<HTMLElement>("[data-view]");
-    if(!el)return;
+    if(!el||el.closest('[data-grid-editing="true"]')||(e.detail&&el.closest('[data-swiped="true"]')))return;
     const id=el.dataset.view as "live"|"chat"|"radio"|"game"|"library"|"home";
     if(!["live","chat","radio","game","library","home"].includes(id))return;
 
-    // Every top-level route owns its screen; floating mini windows must never
-    // leak across HOME, GAME, LIVE, CHAT, RADIO or LIBRARY.
     if(el.closest(".portal-toolbar")){
-      (Object.keys(windows) as MiniId[]).forEach(windowId=>{windows[windowId].open=false;});
-      focusedWindow=null;
-      settingsOpen=false;
-      layer?.classList.remove("portal-mw-settings-open");
-      saveWindowLayout();
-      render();
+      if(id==="home"&&el.classList.contains("active"))dismissWindows();
       return;
     }
 
@@ -412,7 +413,7 @@ function intercept(){
         liveName=selected.name;
         liveReplay=false;
         liveSource=selected.twitchChannel?"twitch":"youtube";
-        windows.live.open=true;fitWindow("live");focus("live");render();
+        windows.live.open=true;windows.live.minimized=false;fitWindow("live");focus("live");render();
         try{localStorage.setItem("freezzz:live:last-stream",liveName);}catch{}
         window.dispatchEvent(new CustomEvent("freezzz:live-window-opened",{detail:{name:liveName,source:liveSource}}));
       }
@@ -442,6 +443,7 @@ export function initMultiWindowPortal(){
   layer.className="portal-mw-layer";
   document.body.append(layer);
   intercept();
+  window.addEventListener("freezzz:route-leave",dismissWindows);
   window.addEventListener("freezzz:live-window-open",event=>{
     const detail=(event as CustomEvent<{name:string;source:"twitch"|"youtube"|"replay"}>).detail;
     if(!detail?.name)return;
@@ -452,7 +454,7 @@ export function initMultiWindowPortal(){
     if(detail.source==="twitch"||detail.source==="youtube")liveSource=detail.source;
     else liveSource=item.twitchChannel?"twitch":"youtube";
     try{localStorage.setItem("freezzz:live:last-stream",item.name);}catch{}
-    windows.live.open=true;fitWindow("live");focus("live");render();
+    windows.live.open=true;windows.live.minimized=false;fitWindow("live");focus("live");render();
     window.dispatchEvent(new CustomEvent("freezzz:live-window-opened",{detail:{name:liveName,source:liveSource}}));
   });
   window.addEventListener("freezzz:radio-status",event=>{const detail=(event as CustomEvent<{status?:string;station?:string}>).detail;radioStatus=detail?.status||"idle";radioStationName=detail?.station||"";if(windows.radio.open)render();});
@@ -466,13 +468,21 @@ export function initMultiWindowPortal(){
     window.dispatchEvent(new CustomEvent("freezzz:telegram-chat-request",{detail:{chatId:savedId}}));
   }
   const clampWindows=()=>{
-    (Object.keys(windows) as MiniId[]).forEach(id=>fitWindow(id));
+    (Object.keys(windows) as MiniId[]).forEach(id=>{if(windows[id].open)fitWindow(id);});
     saveWindowLayout();
     render();
   };
   window.addEventListener("resize",clampWindows,{passive:true});
   window.visualViewport?.addEventListener("resize",clampWindows,{passive:true});
-  render();
+  const workspaceObserver=new ResizeObserver(()=>{if(Object.values(windows).some(w=>w.open))clampWindows();});
+  const observeWorkspace=()=>{
+    workspaceObserver.disconnect();
+    const area=document.querySelector(".portal-workspace > main");
+    if(area)workspaceObserver.observe(area);
+  };
+  window.addEventListener("freezzz:portal-render",observeWorkspace);
+  observeWorkspace();
+  clampWindows();
 }
 if(document.readyState==="loading")window.addEventListener("DOMContentLoaded",initMultiWindowPortal,{once:true});
 else queueMicrotask(initMultiWindowPortal);

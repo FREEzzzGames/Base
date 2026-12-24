@@ -65,7 +65,7 @@ function render() {
     const paragraph = node?.querySelector("p");
     if (paragraph) paragraph.textContent = message.content;
   });
-  transcriptEl.scrollTop = transcriptEl.scrollHeight;
+  if (messages.length) transcriptEl.scrollTop = transcriptEl.scrollHeight;
   root!.querySelector<HTMLFormElement>("[data-ai-form]")!.addEventListener("submit", event => {
     event.preventDefault();
     void sendMessage();

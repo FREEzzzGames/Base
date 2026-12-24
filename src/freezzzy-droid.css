@@ -1,8 +1,8 @@
 /* FREEzzzy interactive companion — lightweight CSS character, no external assets. */
-.freezzz-droid{--fz-cyan:#66fcf1;--fz-blue:#168cff;--fz-orange:#ff9b35;position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));z-index:120;display:flex;flex-direction:column;align-items:flex-end;gap:9px;font-family:inherit;color:#e9f8ff;pointer-events:none;isolation:isolate}
-.freezzz-droid *{box-sizing:border-box}
-.freezzz-droid button,.freezzz-droid input{font:inherit}
-.freezzz-droid button{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.freezzzy-droid{--fz-cyan:#66fcf1;--fz-blue:#168cff;--fz-orange:#ff9b35;position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));z-index:120;display:flex;flex-direction:column;align-items:flex-end;gap:9px;font-family:inherit;color:#e9f8ff;pointer-events:none;isolation:isolate}
+.freezzzy-droid *{box-sizing:border-box}
+.freezzzy-droid button,.freezzzy-droid input{font:inherit}
+.freezzzy-droid button{pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .fz-buddy{position:relative;width:78px;height:112px;border:0;background:transparent;padding:0;cursor:pointer;filter:drop-shadow(0 5px 8px #0008);animation:fz-hover 3.4s ease-in-out infinite;pointer-events:auto}
 .fz-aura{position:absolute;inset:10px -5px 0;border-radius:50%;background:radial-gradient(ellipse,rgba(0,174,255,.19),transparent 68%);filter:blur(5px)}
 .fz-antenna{position:absolute;left:37px;top:0;width:4px;height:16px;border-radius:4px;background:#b8d9e8;z-index:2}
@@ -56,5 +56,31 @@
 @keyframes fz-pulse{0%,100%{opacity:.7;scale:.9}50%{opacity:1;scale:1.12}}
 @keyframes fz-blink{0%,44%,48%,100%{scale:1 1}46%{scale:1 .12}}
 @keyframes fz-in{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(max-width:380px){.freezzz-droid{right:8px;bottom:calc(72px + env(safe-area-inset-bottom))}.fz-buddy{scale:.92;transform-origin:bottom right}.fz-panel{width:min(290px,calc(100vw - 16px))}}
-@media(prefers-reduced-motion:reduce){.freezzz-droid *, .freezzz-droid *::before,.freezzz-droid *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
+@media(max-width:380px){.freezzzy-droid{right:8px;bottom:calc(72px + env(safe-area-inset-bottom))}.fz-buddy{scale:.92;transform-origin:bottom right}.fz-panel{width:min(290px,calc(100vw - 16px))}}
+@media(prefers-reduced-motion:reduce){.freezzzy-droid *, .freezzzy-droid *::before,.freezzzy-droid *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
+
+/* Keep the companion within the unused end of the header until moved. */
+.freezzzy-droid{
+  --fz-edge:max(var(--zen-pad),env(safe-area-inset-right),calc((100vw - var(--zen-width))/2 + var(--zen-pad)));
+  position:fixed;right:var(--fz-edge);top:var(--zen-top);bottom:auto;
+  width:44px;height:var(--zen-head);display:block;
+}
+.freezzzy-droid .fz-buddy{
+  display:grid;place-items:center;position:relative;overflow:hidden;
+  width:100%;height:100%;scale:1;touch-action:none;animation:none;
+}
+.freezzzy-droid .fz-figure{
+  display:block;position:absolute;top:50%;left:50%;width:78px;height:112px;
+  margin:-56px 0 0 -39px;transform:scale(.34);pointer-events:none;
+}
+.freezzzy-droid :is(.fz-panel,.fz-bubble){
+  position:fixed;top:calc(var(--zen-top) + var(--zen-head) + 4px);right:var(--fz-edge);
+  max-width:calc(100vw - 2 * var(--zen-pad));
+  max-height:calc(var(--zen-screen) - var(--zen-top) - var(--zen-head) - var(--zen-bottom) - 14px);
+  overflow:auto;overscroll-behavior:contain;
+  font:400 .875rem/1.45 var(--zen-body);background:var(--zen-panel);border-color:#515764;color:var(--zen-text);
+}
+.freezzzy-droid .fz-panel button{min-height:38px;font-size:.8125rem}
+.freezzzy-droid .fz-panel :is(input,p){font-size:.875rem}
+.freezzzy-droid .fz-panel small{font-size:.75rem;color:var(--zen-muted)}
+body:has(.profile-overlay) :is(.freezzzy-droid,.portal-mw-layer){visibility:hidden!important}

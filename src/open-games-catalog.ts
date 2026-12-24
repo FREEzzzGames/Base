@@ -32,7 +32,7 @@ const COPY: Record<CatalogLanguage, Record<string, string>> = {
     "word-quiz": "Слова и викторины",
     projects: "Коллекции и проекты",
     play: "Играть",
-    source: "Исходники",
+    source: "Код",
     open: "Открыть проект",
     back: "← К каталогу",
     external: "Если игра не загрузилась, открой её отдельно",
@@ -60,7 +60,7 @@ const COPY: Record<CatalogLanguage, Record<string, string>> = {
     "word-quiz": "Wörter & Quiz",
     projects: "Sammlungen & Projekte",
     play: "Spielen",
-    source: "Quellcode",
+    source: "Code",
     open: "Projekt öffnen",
     back: "← Zurück zum Katalog",
     external: "Falls das Spiel nicht lädt, separat öffnen",
@@ -174,7 +174,7 @@ export function renderOpenGamesCatalog(language: CatalogLanguage): string {
     <div class="content portal-layout game-portal open-games-portal" data-portal-layout="game">
       <div class="section-head portal-block game-section-head"><div><h2>GAME</h2><p>${t("subtitle")}</p></div></div>
       <section class="open-game-catalog">
-        <div class="open-game-tools"><input type="search" data-open-game-search maxlength="80" value="${esc(searchQuery)}" placeholder="${t("search")}" aria-label="${t("search")}"><span class="open-game-count"><b data-open-game-count>${filteredEntries().length}</b> ${t("count")}</span></div>
+        <div class="open-game-tools"><input type="search" data-open-game-search maxlength="80" value="${esc(searchQuery)}" placeholder="${({RU:"Игра, жанр или технология",DE:"Spiel, Genre, Technik",EN:"Game, genre or tech"})[language]}" aria-label="${t("search")}"><span class="open-game-count"><b data-open-game-count>${filteredEntries().length}</b> ${t("count")}</span></div>
         <div class="open-game-categories" role="group" aria-label="Game categories">
           <button type="button" data-open-game-category="all" class="${activeCategory === "all" ? "active" : ""}">${t("all")}</button>
           ${CATEGORY_KEYS.map(key => `<button type="button" data-open-game-category="${key}" class="${activeCategory === key ? "active" : ""}">${t(key)}</button>`).join("")}
@@ -186,6 +186,7 @@ export function renderOpenGamesCatalog(language: CatalogLanguage): string {
 }
 
 export function bindOpenGamesCatalog(language: CatalogLanguage, rerender: () => void): void {
+  document.querySelector<HTMLElement>("[data-open-game-category].active")?.scrollIntoView({block:"nearest",inline:"nearest"});
   document.querySelectorAll<HTMLButtonElement>("[data-open-game-category]").forEach(button => {
     button.addEventListener("click", () => {
       activeCategory = button.dataset.openGameCategory || "all";
@@ -209,7 +210,7 @@ export function bindOpenGamesCatalog(language: CatalogLanguage, rerender: () => 
   search?.addEventListener("input", () => {
     searchQuery = search.value;
     const grid = document.querySelector<HTMLElement>("[data-open-games-grid]");
-    if (grid) grid.innerHTML = renderCards(language);
+    if (grid) { grid.innerHTML = renderCards(language); grid.scrollTop = 0; }
   });
   document.querySelectorAll<HTMLButtonElement>("[data-open-game-back]").forEach(button => {
     button.addEventListener("click", () => {

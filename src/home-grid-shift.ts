@@ -89,7 +89,7 @@ function animateReflow(tiles: Tile[], change: () => void) {
       { duration: 200, easing: "cubic-bezier(.2,.8,.2,1)" });
   }
 }
-export function bindHomeGridShift(root: HTMLElement) {
+export function bindHomeGridShift(root: HTMLElement, initialPage = 0) {
   if (root.dataset.gridShiftBound === "true") return;
   const pages = [...root.querySelectorAll<HTMLElement>("[data-home-screen]")];
   const track = root.querySelector<HTMLElement>("[data-home-screen-track]");
@@ -110,7 +110,7 @@ export function bindHomeGridShift(root: HTMLElement) {
       copy[String(index)] = {
         order: [...grid.children].filter((node): node is Tile => node instanceof HTMLElement && node.hasAttribute("data-portal-block")).sort((a,b)=>Number(a.style.order||0)-Number(b.style.order||0)).map(keyOf),
         sizes: Object.fromEntries(tilesByPage[index].map(tile => [keyOf(tile), (tile.dataset.gridSize || defaultSizeOf(tile)) as Size])),
-        skins: Object.fromEntries(tilesByPage[index].map(tile => [keyOf(tile), Number(tile.dataset.gridSkin || 0)]))
+        skins: Object.fromEntries(tilesByPage[index].filter(tile=>tile.hasAttribute("data-grid-skin")).map(tile => [keyOf(tile), Number(tile.dataset.gridSkin || 0)]))
       };
     });
     return copy;
@@ -121,7 +121,7 @@ export function bindHomeGridShift(root: HTMLElement) {
       layouts[String(index)] = {
         order: [...tiles].sort((a,b)=>Number(a.style.order||0)-Number(b.style.order||0)).map(keyOf),
         sizes: Object.fromEntries(tiles.map(tile=>[keyOf(tile),(tile.dataset.gridSize||defaultSizeOf(tile)) as Size])),
-        skins: Object.fromEntries(tiles.map(tile=>[keyOf(tile),Number(tile.dataset.gridSkin||0)]))
+        skins: Object.fromEntries(tiles.filter(tile=>tile.hasAttribute("data-grid-skin")).map(tile=>[keyOf(tile),Number(tile.dataset.gridSkin||0)]))
       };
     });
     saveLayouts(layouts);
@@ -217,9 +217,15 @@ export function bindHomeGridShift(root: HTMLElement) {
       tile.addEventListener("pointerdown",event=>{
         if(event.pointerType==="mouse"&&event.button!==0)return;
         const target=event.target as HTMLElement;
+        if(!editing && target.closest("button,[data-profile-toggle]"))return;
         if(editing && index===currentPage && target.closest(".grid-shift-resize-handle")){
           resizing=true;dragging=false;active=tile;lastSnapshot=snapshot();
-        }else if(editing && index===currentPage){resizing=false;dragging=false;active=tile;lastSnapshot=snapshot();const title=panel.querySelector<HTMLElement>("[data-grid-shift-active]");if(title)title.textContent=tile.getAttribute("aria-label")||tile.dataset.portalBlock||"Блок";}
+        }else if(editing && index===currentPage){
+          resizing=false;dragging=false;active=tile;lastSnapshot=snapshot();
+          for(const item of tilesByPage[index])item.setAttribute("aria-grabbed",String(item===tile));
+          const title=panel.querySelector<HTMLElement>("[data-grid-shift-active]");
+          if(title)title.textContent=tile.getAttribute("aria-label")||tile.dataset.portalBlock||"Блок";
+        }
         else if(!editing && index===currentPage){
           active=tile;window.clearTimeout(holdTimer);
           holdTimer=window.setTimeout(()=>{suppressClick=true;lastSnapshot=snapshot();setEditing(true,tile);tile.classList.add("grid-shift-dragging");},480);
@@ -251,7 +257,7 @@ export function bindHomeGridShift(root: HTMLElement) {
       };
       tile.addEventListener("pointerup",finish);tile.addEventListener("pointercancel",finish);
       tile.addEventListener("click",event=>{
-        if(suppressClick){event.preventDefault();event.stopImmediatePropagation();suppressClick=false;return;}
+        if(suppressClick&&event.detail!==0){event.preventDefault();event.stopImmediatePropagation();suppressClick=false;return;}
         if(editing){event.preventDefault();event.stopImmediatePropagation();}
       },true);
       tile.addEventListener("contextmenu",event=>{if(editing)event.preventDefault();});
@@ -259,10 +265,14 @@ export function bindHomeGridShift(root: HTMLElement) {
   });
   pagination.querySelectorAll<HTMLButtonElement>("[data-home-page]").forEach(button=>button.addEventListener("click",()=>{if(!editing)setPage(Number(button.dataset.homePage||0));}));
   let swipeStartX=0,swipeStartY=0;
-  track.addEventListener("pointerdown",event=>{if(editing)return;swipeStartX=event.clientX;swipeStartY=event.clientY;});
+  track.addEventListener("pointerdown",event=>{if(editing)return;delete root.dataset.swiped;suppressClick=false;swipeStartX=event.clientX;swipeStartY=event.clientY;});
   track.addEventListener("pointerup",event=>{
     if(editing)return;const dx=event.clientX-swipeStartX,dy=event.clientY-swipeStartY;
-    if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25)setPage(currentPage+(dx<0?1:-1));
+    if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25){
+      suppressClick=true;
+      root.dataset.swiped="true";
+      setPage(currentPage+(dx<0?1:-1));
+    }
   });
   track.addEventListener("pointercancel",()=>{swipeStartX=swipeStartY=0;});
   panel.querySelector("[data-grid-shift-size]")?.addEventListener("click",()=>{if(!active)return;lastSnapshot=snapshot();resizeByStep(active,1);commit();});
@@ -270,5 +280,5 @@ export function bindHomeGridShift(root: HTMLElement) {
   panel.querySelector("[data-grid-shift-undo]")?.addEventListener("click",()=>{if(!lastSnapshot)return;Object.assign(layouts,lastSnapshot);saveLayouts(layouts);lastSnapshot=null;window.location.reload();});
   panel.querySelector("[data-grid-shift-reset]")?.addEventListener("click",()=>{try{localStorage.removeItem(STORAGE_KEY);}catch{};setEditing(false);window.location.reload();});
   panel.querySelector("[data-grid-shift-done]")?.addEventListener("click",()=>{commit();setEditing(false);});
-  setPage(0);
+  if(initialPage===1)setPage(1);else setPage(0);
 }

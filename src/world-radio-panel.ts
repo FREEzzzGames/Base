@@ -91,13 +91,14 @@ function stationCard(s: WorldStation, index: number): string {
 }
 function renderCards(): void {
   const list = filtered();
+  const emptyLabel=t(stations.length?"noStations":loading?"loading":"offline");
   const near = list.filter(s => s.country === "Germany");
   const global = [...list].sort((a, b) => (b.clickcount || b.votes) - (a.clickcount || a.votes));
   const nearList = near.length ? near : list;
   const nearRoot = document.querySelector<HTMLElement>("#wr-near");
   const trendRoot = document.querySelector<HTMLElement>("#wr-trending");
-  if (nearRoot) nearRoot.innerHTML = nearList.slice(0, 18).map(stationCard).join("") || '<div class="wr-empty">' + escape(t("noStations")) + '</div>';
-  if (trendRoot) trendRoot.innerHTML = global.slice(0, 18).map(stationCard).join("") || '<div class="wr-empty">' + escape(t("noStations")) + '</div>';
+  if (nearRoot) nearRoot.innerHTML = nearList.slice(0, 18).map(stationCard).join("") || '<div class="wr-empty">' + escape(emptyLabel) + '</div>';
+  if (trendRoot) trendRoot.innerHTML = global.slice(0, 18).map(stationCard).join("") || '<div class="wr-empty">' + escape(emptyLabel) + '</div>';
   const count = document.querySelector<HTMLElement>("#wr-count");
   if (count) count.textContent = stations.length.toLocaleString() + " STATIONS";
   drawGlobe();
@@ -216,6 +217,7 @@ async function loadDirectory(): Promise<void> {
       stations = (await response.json() as WorldStation[]).filter(s => s.stationuuid && s.name && (s.url_resolved || s.url) && s.lastcheckok !== 0);
       const country = document.querySelector<HTMLSelectElement>("#wr-country");
       if (country) country.innerHTML = '<option value="">' + escape(t("countries")) + '</option>' + [...new Set(stations.map(s => s.country).filter(Boolean))].sort().map(c => '<option value="' + escape(c) + '">' + escape(c) + '</option>').join("");
+      if(country)country.value=selectedCountry;
       renderCards(); setStatus(stations.length.toLocaleString() + " " + t("source"));
       loading = false; return;
     } catch (e) { error = e; }
@@ -232,13 +234,14 @@ function setView(value: string): void {
 export function renderWorldRadioPanel(language: RadioPanelLanguage = "RU"): string {
   activeLanguage = language;
   const text = TEXT[language];
+  const globeHint = { RU:"Вращай глобус", DE:"Globus drehen", EN:"Drag to rotate" }[language];
   return '<section class="content portal-layout radio-portal wr-panel" data-portal-layout="radio" data-world-radio-panel aria-label="World Radio">' +
     '<header class="wr-header"><div class="wr-brand"><span class="wr-brand-icon">♧</span><div><strong>WORLD <em>RADIO</em></strong><small>LIVE STATIONS ONLINE</small></div></div>' +
-    '<label class="wr-search"><span>⌕</span><input id="wr-search" type="search" placeholder="' + escape(text.search) + '" autocomplete="off"></label><button class="wr-settings" type="button" data-wr-settings aria-label="Settings">⚙</button></header>' +
+    '<label class="wr-search"><span>⌕</span><input id="wr-search" type="search" placeholder="' + escape(text.search) + '" autocomplete="off"></label><button class="wr-settings" type="button" data-wr-settings aria-label="' + escape(text.genres+" / "+text.countries) + '" aria-controls="wr-filters" aria-expanded="true">⚙</button></header>' +
     '<div class="wr-hero"><nav class="wr-side-nav">' +
     '<button data-wr-view="all" class="active"><span>◎</span>' + escape(text.all) + '</button><button data-wr-view="favorites"><span>☆</span>' + escape(text.favorites) + '</button><button data-wr-view="recent"><span>◷</span>' + escape(text.recent) + '</button><button data-wr-view="popular"><span>♡</span>' + escape(text.popular) + '</button></nav>' +
-    '<div class="wr-globe-wrap"><div id="wr-globe"></div><span>DRAG TO ROTATE · TAP STATION</span></div>' +
-    '<div class="wr-filters"><label><span>◎</span><select id="wr-region" aria-label="Region"><option value="">' + escape(text.regions) + '</option><option>Europe</option><option>Asia</option><option>Africa</option><option>North America</option><option>South America</option><option>Oceania</option></select></label>' +
+    '<div class="wr-globe-wrap"><div id="wr-globe"></div><span>' + globeHint + '</span></div>' +
+    '<div class="wr-filters" id="wr-filters"><label><span>◎</span><select id="wr-region" aria-label="Region"><option value="">' + escape(text.regions) + '</option><option>Europe</option><option>Asia</option><option>Africa</option><option>North America</option><option>South America</option><option>Oceania</option></select></label>' +
     '<label><span>⌖</span><select id="wr-country" aria-label="Country"><option value="">' + escape(text.countries) + '</option></select></label>' +
     '<label><span>▥</span><select id="wr-genre" aria-label="Genre"><option value="">' + escape(text.genres) + '</option><option value="pop">Pop</option><option value="rock">Rock</option><option value="electronic">Electronic</option><option value="jazz">Jazz</option><option value="classical">Classical</option><option value="chill">Chill</option><option value="news">News</option><option value="talk">Talk</option></select></label></div></div>' +
     '<div class="wr-genres">' + [['','♫','All','#ff8b35'],['pop','◖','Pop','#1ca8ff'],['rock','◆','Rock','#ff5967'],['electronic','◎','Electronic','#a45cff'],['jazz','♫','Jazz','#ffb13b'],['classical','▥','Classic','#16ded0'],['chill','♧','Chill','#00dfa8'],['news','♩','News','#249cff']].map(([value,icon,label,color]) => '<button class="wr-genre ' + (!value ? "active" : "") + '" data-wr-genre="' + value + '" style="--wr-accent:' + color + '"><span>' + icon + '</span>' + escape(label) + '</button>').join("") + '</div>' +
@@ -256,7 +259,22 @@ export function bindWorldRadioPanel(openMap: () => void): void {
   if (!root || root.dataset.bound === "1") return;
   root.dataset.bound = "1";
   initGlobe();
+  const settings=root.querySelector<HTMLButtonElement>("[data-wr-settings]");
+  const filters=root.querySelector<HTMLElement>("#wr-filters");
+  settings?.addEventListener("click",()=>{
+    if(!filters)return;
+    filters.hidden=!filters.hidden;
+    settings.setAttribute("aria-expanded",String(!filters.hidden));
+    if(!filters.hidden)filters.querySelector("select")?.focus({preventScroll:true});
+  });
   const search = root.querySelector<HTMLInputElement>("#wr-search");
+  if(search)search.value=searchText;
+  const region=root.querySelector<HTMLSelectElement>("#wr-region");
+  if(region)region.value=selectedRegion;
+  const genre=root.querySelector<HTMLSelectElement>("#wr-genre");
+  if(genre)genre.value=selectedGenre;
+  root.querySelectorAll<HTMLButtonElement>("[data-wr-view]").forEach(b=>b.classList.toggle("active",b.dataset.wrView===currentView));
+  root.querySelectorAll<HTMLButtonElement>("[data-wr-genre]").forEach(b=>b.classList.toggle("active",b.dataset.wrGenre===selectedGenre));
   search?.addEventListener("input", () => { searchText = search.value.trim().toLowerCase(); renderCards(); });
   root.querySelectorAll<HTMLButtonElement>("[data-wr-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.wrView || "all")));
   root.querySelectorAll<HTMLButtonElement>("[data-wr-genre]").forEach(b => b.addEventListener("click", () => {

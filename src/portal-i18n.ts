@@ -1,6 +1,7 @@
 export type PortalLanguage="RU"|"DE"|"EN";
 export const PORTAL_I18N:Record<PortalLanguage,Record<string,string>>={
 RU:{
+ catalogTitle:"MODULES / КАТАЛОГ",catalogSubtitle:"Инструменты · Творчество · Лаборатории · Игры",showBar:"Показать нижнюю панель",hideBar:"Скрыть нижнюю панель",chatOffline:"Нет связи с сервисом чата. Проверь подключение и попробуй снова.",
  welcome:"Добро пожаловать в FREEzzz.",continueGame:"Продолжить игру",moduleUnavailable:"Этот модуль временно недоступен.",retry:"Повторить",
  
  soundOn:"Включить звук",soundOff:"Выключить звук",pauseVideo:"Остановить видео",resumeVideo:"Продолжить видео",
@@ -18,6 +19,7 @@ RU:{
  visits:"виз.",plays:"прослуш.",telegramProfile:"Профиль Telegram",telegramIdentityUnavailable:"Идентификатор Telegram недоступен"
 },
 DE:{
+ catalogTitle:"MODULES / KATALOG",catalogSubtitle:"Werkzeuge · Kreativität · Labore · Spiele",showBar:"Leiste anzeigen",hideBar:"Leiste ausblenden",chatOffline:"Der Chat ist nicht erreichbar. Prüfe die Verbindung und versuche es erneut.",
  welcome:"Willkommen bei FREEzzz.",continueGame:"Spiel fortsetzen",moduleUnavailable:"Dieses Modul ist vorübergehend nicht verfügbar.",retry:"Erneut versuchen",
  soundOn:"Ton einschalten",soundOff:"Ton ausschalten",pauseVideo:"Video anhalten",resumeVideo:"Video fortsetzen",
  fireVideo:"Waldfeuer – Spielatmosphäre",close:"Schließen",sessions:"Sitzungen",gameLaunches:"GAME-Starts",gameTime:"GAME-Zeit",liveTime:"LIVE-Zeit",radioTime:"Radio-Zeit",chatMessages:"CHAT-Nachrichten",playTime:"Spielzeit",launches:"Starts",noViews:"Noch keine Aufrufe.",noRadio:"Noch keine Wiedergaben.",
@@ -34,6 +36,7 @@ DE:{
  visits:"Besuche",plays:"Wiedergaben",telegramProfile:"Telegram-Profil",telegramIdentityUnavailable:"Telegram-Identität nicht verfügbar"
 },
 EN:{
+ catalogTitle:"MODULES / CATALOG",catalogSubtitle:"Tools · Creative · Labs · Games",showBar:"Show toolbar",hideBar:"Hide toolbar",chatOffline:"Chat is unavailable. Check your connection and try again.",
  welcome:"Welcome to FREEzzz.",continueGame:"Continue game",moduleUnavailable:"This module is temporarily unavailable.",retry:"Retry",
  soundOn:"Turn sound on",soundOff:"Turn sound off",pauseVideo:"Pause video",resumeVideo:"Resume video",
  fireVideo:"Forest fire — game atmosphere",close:"Close",sessions:"Sessions",gameLaunches:"GAME launches",gameTime:"GAME time",liveTime:"LIVE time",radioTime:"Radio time",chatMessages:"CHAT messages",playTime:"Play time",launches:"Launches",noViews:"No views yet.",noRadio:"No listening history yet.",

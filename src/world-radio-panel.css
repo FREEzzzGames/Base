@@ -19,3 +19,68 @@
 @media(min-width:700px){.wr-panel{padding:18px;gap:15px}.wr-hero{min-height:clamp(260px,35vh,380px)}.wr-station-row{grid-auto-columns:145px}.wr-station{min-height:165px}.wr-player{grid-template-columns:86px minmax(0,1fr) auto}.wr-cover{width:86px}}
 @media(max-width:520px){.wr-panel{padding:8px;gap:9px}.wr-header{grid-template-columns:auto minmax(75px,1fr) 36px;gap:7px}.wr-brand-icon{width:37px;height:42px;font-size:22px}.wr-brand strong{font-size:16px}.wr-brand small{font-size:6px;letter-spacing:1.1px}.wr-search{height:39px;padding:0 8px;gap:5px}.wr-search span{font-size:21px}.wr-search input{font-size:10px}.wr-settings{width:36px;height:36px;font-size:17px}.wr-hero{grid-template-columns:61px minmax(92px,1fr) 90px;gap:6px;min-height:155px}.wr-side-nav{border-radius:16px}.wr-side-nav button{font-size:7px;min-height:39px;gap:2px}.wr-side-nav button span{width:28px;height:28px;font-size:18px}.wr-globe-wrap>span{font-size:6px;letter-spacing:.5px;bottom:-1px}.wr-filters{gap:6px}.wr-filters label{min-height:43px;padding:6px;gap:4px;border-radius:13px}.wr-filters label>span{font-size:15px}.wr-filters select{font-size:9px}.wr-genres{gap:6px;padding-bottom:5px}.wr-genre{flex-basis:64px;min-height:70px;border-radius:14px;font-size:10px}.wr-genre span{font-size:24px}.wr-section>header strong{font-size:11px}.wr-section>header small{font-size:9px}.wr-station-row{grid-auto-columns:116px;gap:8px}.wr-station{padding:9px 8px;min-height:143px}.wr-logo{width:48px;height:48px}.wr-station>strong{font-size:10px}.wr-player{grid-template-columns:57px minmax(0,1fr);gap:9px;padding:9px;border-radius:20px}.wr-cover{width:57px;border-radius:11px}.wr-player-info>strong{font-size:12px}.wr-player-info>small,.wr-player-info>span{font-size:9px}.wr-controls{grid-column:1/-1;justify-content:center;gap:16px}.wr-controls .wr-main-play{width:48px;height:48px}.wr-volume{grid-column:1/-1;flex-direction:row;justify-content:center}.wr-volume input{width:min(55vw,150px)}.wr-footer{font-size:9px;gap:6px}.wr-footer button{padding:7px}.wr-map-modal{height:55dvh;min-height:300px}.wr-map-live{inset:44px 0 0!important;height:calc(100% - 44px)!important}.wr-map-head{min-height:44px}.wr-map-live .radio-map-top{top:7px!important;left:7px!important;right:48px!important}.wr-map-live .radio-map-player{left:7px!important;right:7px!important;bottom:7px!important}}
 @media(max-width:360px){.wr-hero{grid-template-columns:53px minmax(85px,1fr) 82px}.wr-side-nav button{font-size:6px}.wr-filters label>span{display:none}.wr-brand strong{font-size:14px}.wr-brand small{letter-spacing:.7px}.wr-search input{font-size:9px}}
+
+/* The globe keeps its own square. Put the navigation above it on phones. */
+#app main .wr-panel{gap:12px!important;font-family:var(--zen-body)!important}
+#app .wr-panel .wr-header{
+  display:grid!important;grid-template-columns:auto minmax(0,1fr) 44px!important;
+  height:auto!important;gap:8px!important;padding:0!important;background:none!important;
+  border:none!important;align-items:center!important;
+}
+#app .wr-panel .wr-brand small,#app .wr-panel .wr-section small,
+#app .wr-panel .wr-player small,#app .wr-panel .wr-station small,#app .wr-panel .wr-footer{
+  font:500 .75rem/1.35 var(--zen-body)!important;color:#bcc8d4!important;letter-spacing:0!important;
+}
+#app .wr-panel .wr-search{height:44px!important;border-radius:10px!important;box-shadow:none!important}
+#app .wr-panel .wr-search input{font:400 .9375rem/1.3 var(--zen-body)!important;min-width:0!important;color:var(--zen-text)!important}
+#app .wr-panel .wr-settings{font-size:1.25rem!important}
+#app .wr-panel .wr-settings[aria-expanded=true]{border-color:#e79658!important;color:#ffb27b!important}
+#app .wr-panel .wr-hero{
+  grid-template-columns:104px minmax(0,1fr) minmax(180px,30%)!important;
+  min-height:0!important;height:auto!important;gap:10px!important;
+}
+#app .wr-panel .wr-globe-wrap{
+  width:min(100%,290px)!important;height:auto!important;max-height:none!important;
+  place-self:center!important;aspect-ratio:1!important;margin-bottom:16px!important;
+}
+#app .wr-panel .wr-globe-wrap>span{
+  bottom:-14px!important;font:500 .6875rem/1.2 var(--zen-body)!important;
+  letter-spacing:0!important;color:#c1cbd9!important;width:100%!important;text-align:center!important;
+  white-space:normal!important;
+}
+#app .wr-panel .wr-filters{gap:6px!important;min-width:0!important}
+#app .wr-panel .wr-filters label{padding:0 6px!important;min-height:44px!important;gap:4px!important;box-shadow:none!important;border-radius:10px!important;min-width:0!important}
+#app .wr-panel .wr-filters select{
+  width:100%!important;min-width:0!important;height:42px!important;
+  font:500 .875rem/1.3 var(--zen-body)!important;padding:0!important;
+  background:transparent!important;color:var(--zen-text)!important;
+}
+#app .wr-panel .wr-filters option{background:var(--zen-panel);color:white}
+#app .wr-panel :is(.wr-side-nav button,.wr-genre,.wr-section header button){
+  font:500 .8125rem/1.2 var(--zen-body)!important;color:#d4dfeb!important;
+  letter-spacing:0!important;text-transform:none!important;min-height:42px!important;
+}
+#app .wr-panel .wr-side-nav button.active{background:#402318!important;color:#ffb882!important}
+#app .wr-panel .wr-section header{border:none!important;background:none!important;padding:0!important}
+#app .wr-panel .wr-section header strong{font:700 .9375rem/1.3 var(--zen-body)!important}
+#app .wr-panel .wr-station-row:has(.wr-empty){display:block!important;min-height:0!important;height:auto!important}
+#app .wr-panel .wr-empty{width:100%!important;min-height:0!important;padding:12px!important;color:#c5cfdb!important;font:400 .875rem/1.4 var(--zen-body)!important}
+#app .wr-panel .wr-footer{flex-wrap:wrap!important;height:auto!important;white-space:normal!important}
+@media(max-width:620px){
+  #app .wr-panel .wr-header{grid-template-columns:minmax(0,1fr) auto!important}
+  #app .wr-panel .wr-settings{grid-area:1/2!important}
+  #app .wr-panel .wr-search{grid-area:2/1/3/3!important;width:100%!important}
+  #app .wr-panel .wr-hero{grid-template-columns:minmax(0,1fr) minmax(130px,40%)!important;gap:8px!important}
+  #app .wr-panel .wr-side-nav{
+    grid-column:1/-1!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    padding:3px!important;align-self:start!important;gap:1px!important;
+  }
+  #app .wr-panel .wr-side-nav button{
+    padding:3px 0!important;min-width:0!important;height:auto!important;
+    font-size:clamp(.71875rem,3.3vw,.875rem)!important;overflow-wrap:anywhere!important;
+  }
+  #app .wr-panel .wr-side-nav button span{font-size:1rem!important}
+  #app .wr-panel .wr-hero:has(.wr-filters[hidden]) .wr-globe-wrap{grid-column:1/-1!important}
+  #app .wr-panel .wr-filters label span{display:none!important}
+  #app .wr-panel .wr-filters select{font-size:.8125rem!important}
+}

@@ -24,12 +24,12 @@ export function initFreezzzyDroid(): void {
       ${actions.map(a => `<button type="button" class="fz-action" data-fz-action="${a.id}"><span aria-hidden="true">${a.icon}</span><b>${a.label}</b></button>`).join("")}
     </div>
     <button type="button" class="fz-buddy" aria-label="Открыть меню FREEzzzy" aria-expanded="false">
-      <span class="fz-aura"></span>
+      <span class="fz-figure" aria-hidden="true"><span class="fz-aura"></span>
       <span class="fz-antenna"><i></i></span>
       <span class="fz-ear fz-ear-left"></span><span class="fz-ear fz-ear-right"></span>
       <span class="fz-head"><span class="fz-face"><i class="fz-eye fz-eye-left"></i><i class="fz-eye fz-eye-right"></i><i class="fz-mouth"></i></span></span>
       <span class="fz-body"><i class="fz-core"></i><b>FREE<span>zzz</span></b></span>
-      <span class="fz-foot fz-foot-left"></span><span class="fz-foot fz-foot-right"></span>
+      <span class="fz-foot fz-foot-left"></span><span class="fz-foot fz-foot-right"></span></span>
     </button>
     <div class="fz-panel" hidden>
       <div class="fz-panel-head"><div><small>ПОРТАЛЬНЫЙ КОМПАНЬОН</small><strong>FREEzzzy</strong></div><button type="button" class="fz-close" aria-label="Закрыть">×</button></div>
@@ -71,6 +71,7 @@ export function initFreezzzyDroid(): void {
   };
 
   buddy.addEventListener("click", () => {
+    if (dragged) { dragged=false; return; }
     if (root.classList.contains("mode-sleep")) { setMode("idle"); say("Снова на связи!", "success"); return; }
     togglePanel();
   });
@@ -101,6 +102,7 @@ export function initFreezzzyDroid(): void {
   let startY = 0;
   buddy.addEventListener("pointerdown", event => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
+    buddy.setPointerCapture(event.pointerId);
     dragged = false; startX = event.clientX; startY = event.clientY;
     holdTimer = window.setTimeout(() => {
       root.classList.add("fz-grabbed");
@@ -113,10 +115,20 @@ export function initFreezzzyDroid(): void {
       return;
     }
     dragged = true;
-    const margin = 12;
-    const x = Math.max(margin, Math.min(window.innerWidth - root.offsetWidth - margin, event.clientX - root.offsetWidth / 2));
-    const y = Math.max(margin, Math.min(window.innerHeight - 90, event.clientY - 45));
-    root.style.left = x + "px"; root.style.right = "auto"; root.style.bottom = "auto"; root.style.top = y + "px";
+    positionAt(event.clientX - root.offsetWidth / 2, event.clientY - root.offsetHeight / 2);
+  });
+  function positionAt(left: number, top: number) {
+    if (!Number.isFinite(left) || !Number.isFinite(top)) return;
+    const bar = document.querySelector(".portal-toolbar")?.getBoundingClientRect();
+    const header = document.querySelector(".portal-topbar")?.getBoundingClientRect();
+    const x = Math.max(4, Math.min(window.innerWidth - root.offsetWidth - 4, left));
+    const y = Math.max(header?.bottom || 0, Math.min((bar?.top ?? window.innerHeight) - root.offsetHeight - 4, top));
+    root.style.left = x + "px";
+    root.style.right = "auto";
+    root.style.top = y + "px";
+  }
+  window.addEventListener("resize", () => {
+    if (root.style.left) positionAt(parseFloat(root.style.left), parseFloat(root.style.top));
   });
   const release = () => {
     window.clearTimeout(holdTimer);
@@ -129,7 +141,7 @@ export function initFreezzzyDroid(): void {
   buddy.addEventListener("pointercancel", release);
   try {
     const saved = JSON.parse(localStorage.getItem("freezzz:freezzzy-position") || "null") as {left?: string; top?: string} | null;
-    if (saved?.left && saved?.top) { root.style.left = saved.left; root.style.top = saved.top; root.style.right = "auto"; root.style.bottom = "auto"; }
+    if (saved?.left && saved?.top) positionAt(parseFloat(saved.left),parseFloat(saved.top));
   } catch {}
 
   let idleTimer = 0;

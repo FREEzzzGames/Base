@@ -1,7 +1,7 @@
 # FREEzzz Portal — Project Context
 
 > Canonical project context for continued work.
-> Last reviewed: 2026-10-11
+> Last reviewed: 2026-12-24
 > Repository: FREEzzzGames/Base
 > Branch: main
 
@@ -241,3 +241,9 @@ This document is project context, not a replacement for the actual implementatio
 - The local Node gateway accepts PCM16 over WebSocket and is designed to use whisper.cpp for STT, a local OpenAI-compatible FREEzzz coordinator endpoint for agent responses, and Piper for TTS.
 - The existing Cloudflare `workers/agent-system` is a cloud repository-analysis worker, not the local audio/agent runtime. Do not claim end-to-end local AI integration until `AI_CHAT_URL` is connected to a real local coordinator.
 - Wi-Fi credentials and device token are build-time secrets in ignored `firmware/include/secrets.h`; there is no on-device setup UI. Physical audio, display, RGB LED, and keyboard verification remains required on the exact Cardputer ADV revision.
+
+## 2026-12-24 Portal interface
+
+- Keep the ZENITH OS graphite palette, white labels, red accents, video tiles and two pages (HOME and MODULES). The nickname opens the profile.
+- The shell accounts for Telegram insets and keeps its header, page controls, minimized windows and navigation outside the scrollable page. Allow the content to scroll when text is enlarged or the display is short.
+- Keep tile editing and floating LIVE, CHAT and RADIO windows on HOME. The bottom toolbar opens full views. Preserve custom tile choices across reloads and the current page across language and viewport changes.

@@ -54,6 +54,8 @@ export function renderLiveCatalog(lang:"RU"|"DE"|"EN"):string{
     DE:{sub:"Creator-Katalog · Rankingdaten werden über offizielle APIs angebunden",search:"Creator suchen",add:"Link hinzufügen",name:"Name",youtube:"YouTube-Link (optional)",twitch:"Twitch-Link (optional)",replay:"Aufzeichnungslink",watch:"Öffnen",empty:"Keine Ergebnisse",remove:"Entfernen",hint:"Favoriten bleiben auf diesem Gerät gespeichert. Ohne verifizierte offizielle Statistiken erhält ein Kanal keinen Top-Rang.",favorites:"★ Favoriten",subcat:"Unterkategorie",any:"Alle Unterkategorien",addError:"Fügen Sie mindestens einen gültigen YouTube- oder Twitch-Link hinzu.",top:"TOP 5 werden erst nach der Synchronisierung offizieller Statistiken markiert."},
     EN:{sub:"Creator catalog · ranking statistics will use official APIs",search:"Find a creator",add:"Add link",name:"Name",youtube:"YouTube URL (optional)",twitch:"Twitch URL (optional)",replay:"Replay URL",watch:"Open",empty:"No results",remove:"Remove",hint:"Favorites are saved on this device. Channels without verified official statistics are not assigned a top rank.",favorites:"★ Favorites",subcat:"Subcategory",any:"All subcategories",addError:"Add at least one valid YouTube or Twitch link.",top:"TOP 5 labels will appear only after official statistics are synchronized."}
   }[lang];
+  const languageLabelText={RU:"Язык",DE:"Sprache",EN:"Language"}[lang];
+  const info={RU:"Рейтинг и избранное",DE:"Rangliste und Favoriten",EN:"Rankings and favorites"}[lang];
   const favorites=readFavorites();
   const subcategories=[...new Set(all.map(s=>CREATOR_METADATA[s.name.toLowerCase()]?.subcategory||(s as CatalogItem).subcategory).filter((x):x is string=>Boolean(x)))].sort();
   const cards=all.map(s=>{
@@ -75,14 +77,13 @@ export function renderLiveCatalog(lang:"RU"|"DE"|"EN"):string{
   }).join("");
   const opts=(values:readonly string[],selected:string,label:(x:string)=>string)=>values.map(x=>'<option value="'+esc(x)+'" '+(x===selected?"selected":"")+'>'+esc(label(x))+'</option>').join("");
   return '<div class="live-catalog">'+
-    '<section class="live-official-top" aria-live="polite"><h3>MONTHLY TOP · OFFICIAL API METRICS</h3><p data-live-official-status>Проверяем доступность официальной статистики…</p><div data-live-official-list></div></section>'+
-    '<div class="live-catalog-tools"><input id="live-catalog-search" type="search" placeholder="'+L.search+'" autocomplete="off" aria-label="'+L.search+'"><button class="tg-button" type="button" data-live-add-toggle>'+L.add+'</button></div>'+
+    '<details class="live-official-top"><summary>'+info+'</summary><div aria-live="polite"><p data-live-official-status>Проверяем доступность официальной статистики…</p><div data-live-official-list></div></div><p class="live-catalog-hint">'+L.hint+'</p><p class="live-catalog-hint">'+L.top+'</p></details>'+
+    '<div class="live-catalog-tools"><input id="live-catalog-search" type="search" placeholder="'+L.search+'" autocomplete="off" aria-label="'+L.search+'"><button class="tg-button" type="button" data-live-add-toggle aria-controls="live-add-form" aria-expanded="false">'+L.add+'</button></div>'+
+    '<form class="live-add-form" id="live-add-form" hidden><input name="name" required maxlength="60" placeholder="'+L.name+'"><input name="youtube" type="url" placeholder="'+L.youtube+'"><input name="twitch" type="url" placeholder="'+L.twitch+'"><input name="replay" type="url" placeholder="'+L.replay+'"><select name="language" aria-label="Language"><option value="unknown">Language / Язык</option><option value="uk">Українська</option><option value="ru">Русский</option><option value="en">English</option><option value="de">Deutsch</option></select><select name="rankCategory" aria-label="Ranking category"><option value="gaming">Gaming</option><option value="entertainment">Entertainment</option><option value="music">Music</option><option value="education">Education</option><option value="technology">Technology</option><option value="lifestyle">Lifestyle</option><option value="sports">Sports</option><option value="creativity">Creativity</option></select><input name="subcategory" maxlength="80" placeholder="Subcategory"><button class="tg-button" type="submit">'+L.add+'</button><p data-live-form-error role="alert" hidden></p></form>'+
     '<div class="live-catalog-categories" role="tablist">'+CATEGORIES.map(c=>'<button type="button" class="'+(c==="all"?"active":"")+'" data-live-category="'+c+'" role="tab" aria-selected="'+(c==="all")+'">'+categoryLabel(c,lang)+'</button>').join("")+'</div>'+
-    '<div class="live-catalog-filters"><label>'+L.subcat+'<select id="live-catalog-subcategory"><option value="">'+L.any+'</option>'+opts(subcategories,"",x=>x)+'</select></label><label>Language<select id="live-catalog-language">'+opts(LANGUAGES,"all",x=>languageLabel(x,lang))+'</select></label><button class="tg-button secondary" type="button" data-live-favorites>'+L.favorites+'</button></div>'+
-    '<p class="live-catalog-hint">'+L.hint+'</p><p class="live-catalog-hint">'+L.top+'</p>'+
+    '<div class="live-catalog-filters"><label>'+L.subcat+'<select id="live-catalog-subcategory"><option value="">'+L.any+'</option>'+opts(subcategories,"",x=>x)+'</select></label><label>'+languageLabelText+'<select id="live-catalog-language">'+opts(LANGUAGES,"all",x=>languageLabel(x,lang))+'</select></label><button class="tg-button secondary" type="button" data-live-favorites aria-pressed="false">'+L.favorites+'</button></div>'+
     '<div class="live-catalog-list" id="live-catalog-list">'+(cards||'<p class="live-catalog-empty">'+L.empty+'</p>')+'</div>'+
     '<p class="live-catalog-empty" data-live-empty hidden>'+L.empty+'</p>'+
-    '<form class="live-add-form" id="live-add-form" hidden><input name="name" required maxlength="60" placeholder="'+L.name+'"><input name="youtube" type="url" placeholder="'+L.youtube+'"><input name="twitch" type="url" placeholder="'+L.twitch+'"><input name="replay" type="url" placeholder="'+L.replay+'"><select name="language" aria-label="Language"><option value="unknown">Language / Язык</option><option value="uk">Українська</option><option value="ru">Русский</option><option value="en">English</option><option value="de">Deutsch</option></select><select name="rankCategory" aria-label="Ranking category"><option value="gaming">Gaming</option><option value="entertainment">Entertainment</option><option value="music">Music</option><option value="education">Education</option><option value="technology">Technology</option><option value="lifestyle">Lifestyle</option><option value="sports">Sports</option><option value="creativity">Creativity</option></select><input name="subcategory" maxlength="80" placeholder="Subcategory"><button class="tg-button" type="submit">'+L.add+'</button><p data-live-form-error role="alert" hidden></p></form>'+
     '</div>';
 }
 export function addLiveStreamer(input:{name:string;youtube:string;twitch?:string;replay?:string;language?:LanguageCode;subcategory?:string}):boolean{
@@ -145,12 +146,19 @@ export function bindLiveCatalog():void{
     root.querySelectorAll("[data-live-category]").forEach(x=>x.classList.remove("active"));
     button.classList.add("active");root.querySelectorAll("[data-live-category]").forEach(x=>x.setAttribute("aria-selected",String(x===button)));apply();
   }));
-  root.querySelector<HTMLElement>("[data-live-favorites]")?.addEventListener("click",()=>{favoritesOnly=!favoritesOnly;const b=root.querySelector<HTMLElement>("[data-live-favorites]");b?.classList.toggle("active",favoritesOnly);apply();});
+  root.querySelector<HTMLElement>("[data-live-favorites]")?.addEventListener("click",()=>{favoritesOnly=!favoritesOnly;const b=root.querySelector<HTMLElement>("[data-live-favorites]");b?.classList.toggle("active",favoritesOnly);b?.setAttribute("aria-pressed",String(favoritesOnly));apply();});
   root.querySelectorAll<HTMLElement>("[data-live-favorite]").forEach(button=>button.addEventListener("click",()=>{
     const key=button.dataset.liveFavorite||"";const list=readFavorites();const next=list.includes(key)?list.filter(x=>x!==key):[...list,key];saveFavorites(next);
     const card=button.closest<HTMLElement>("[data-live-card]");if(card){card.dataset.favorite=String(next.includes(key));button.setAttribute("aria-pressed",String(next.includes(key)));button.textContent=next.includes(key)?"★":"☆";}apply();
   }));
-  root.querySelector<HTMLElement>("[data-live-add-toggle]")?.addEventListener("click",()=>{const form=root.querySelector<HTMLFormElement>("#live-add-form");if(form)form.hidden=!form.hidden;});
+  const addToggle=root.querySelector<HTMLButtonElement>("[data-live-add-toggle]");
+  addToggle?.addEventListener("click",()=>{
+    const form=root.querySelector<HTMLFormElement>("#live-add-form");
+    if(!form)return;
+    form.hidden=!form.hidden;
+    addToggle.setAttribute("aria-expanded",String(!form.hidden));
+    if(!form.hidden)form.querySelector("input")?.focus();
+  });
   root.querySelector<HTMLFormElement>("#live-add-form")?.addEventListener("submit",e=>{
     e.preventDefault();const form=e.currentTarget as HTMLFormElement;const data=new FormData(form);
     const ok=addLiveStreamer({name:String(data.get("name")||""),youtube:String(data.get("youtube")||""),twitch:String(data.get("twitch")||""),replay:String(data.get("replay")||"")});

@@ -2,6 +2,12 @@
 
 Source of truth: `FREEzzzGames/Base`, `main`.
 
+## 2026-12-24 Portal readability and touch controls
+
+- Improved text contrast over video, type sizing, wrapping and touch targets. Fixed clipping in the card grid, navigation, profile, catalogs, chat composer and floating windows. Restored access to the hidden toolbar.
+- After installing dependencies, run `npx playwright install chromium` or set `CHROMIUM_PATH` to an installed Chromium executable. Run `npm run build && npm run test:ui` from the repository root.
+- The browser suite passed at seven viewport sizes from 320×568 to 1280×800. It covers the 23 MODULES cards, rotation, enlarged text, simulated Telegram insets, swipe navigation, tile editing and window controls. It uses local build files and mock chat responses. Live accounts, playback and native Telegram WebViews need separate verification.
+
 ## 2026-10-27 orphaned prototype cleanup
 
 - Removed `freezzz-photoreal-map.ts`, `freezzz-world-detail.ts`, `freezzz-tenders.ts`, `pixel-soldier-3d.ts`, `space-marine-star-3d.ts`, `radio-config.ts`, and `visual-comfort.ts` after confirming they are not imported by the active TypeScript entry graph (`src/index.html` → `main.ts` / `electronics-lab-entry.ts`).

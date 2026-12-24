@@ -186,7 +186,7 @@ function formatTelegramUnreadCount(value:number):string{
 async function loadTelegramChatStatus(){
   telegramChatStatus="loading";
   telegramChatError="";
-  render();
+  if(view==="chat")render();
   try{
     const status=await telegramChatClient.getStatus();
     telegramChatStatus=status.loginError?"error":status.connected?"connected":"disconnected";
@@ -204,7 +204,7 @@ async function loadTelegramChatStatus(){
     telegramChatStatus="error";
     telegramChatError=error instanceof Error?error.message:"TELEGRAM_UNAVAILABLE";
   }
-  render();
+  if(view==="chat")render();
 }
 
 function syncTelegramPopup(){
@@ -236,7 +236,7 @@ async function loadTelegramChats(){
   telegramChatRefreshing=true;
   const token=++telegramChatLoadToken;
   telegramChatError="";
-  render();
+  if(view==="chat")render();
   try{
     const chats=await telegramChatClient.getChats();
     if(token!==telegramChatLoadToken)return;
@@ -256,7 +256,7 @@ async function loadTelegramChats(){
   }finally{
     if(token===telegramChatLoadToken){
       telegramChatRefreshing=false;
-      render();
+      if(view==="chat")render();
     }
   }
 }
@@ -274,7 +274,7 @@ async function loadTelegramMessages(chatId:string){
     if(selectedChat)selectedChat.unreadCount=0;
     try{localStorage.setItem(TELEGRAM_LAST_CHAT_KEY,chatId);}catch{}
     syncTelegramPopup();
-    render();
+    if(view==="chat")render();
     requestAnimationFrame(()=>{
       if(token!==telegramMessageLoadToken)return;
       const history=document.querySelector<HTMLElement>("#telegram-chat-history");
@@ -283,7 +283,7 @@ async function loadTelegramMessages(chatId:string){
   }catch(error){
     if(token!==telegramMessageLoadToken)return;
     telegramChatError=error instanceof Error?error.message:"TELEGRAM_UNAVAILABLE";
-    render();
+    if(view==="chat")render();
   }
 }
 
@@ -292,7 +292,7 @@ async function submitTelegramConnect(){
   if(!phone)return;
   telegramAuthBusy=true;
   telegramChatError="";
-  render();
+  if(view==="chat")render();
   try{
     const result=await telegramChatClient.connect(phone);
     telegramAuthStep=result.awaiting==="code"?"code":"none";
@@ -301,14 +301,14 @@ async function submitTelegramConnect(){
     telegramChatError=error instanceof Error?error.message:"TELEGRAM_CONNECT_FAILED";
   }finally{
     telegramAuthBusy=false;
-    render();
+    if(view==="chat")render();
   }
 }
 
 async function submitTelegramCode(code:string){
   telegramAuthBusy=true;
   telegramChatError="";
-  render();
+  if(view==="chat")render();
   try{
     const result=await telegramChatClient.submitCode(code.trim());
     telegramAuthStep=result.awaiting==="password_or_complete"?"password":"none";
@@ -317,14 +317,14 @@ async function submitTelegramCode(code:string){
     telegramChatError=error instanceof Error?error.message:"TELEGRAM_CODE_FAILED";
   }finally{
     telegramAuthBusy=false;
-    render();
+    if(view==="chat")render();
   }
 }
 
 async function submitTelegramPassword(password:string){
   telegramAuthBusy=true;
   telegramChatError="";
-  render();
+  if(view==="chat")render();
   try{
     await telegramChatClient.submitPassword(password);
     await waitForTelegramConnection();
@@ -332,7 +332,7 @@ async function submitTelegramPassword(password:string){
     telegramChatError=error instanceof Error?error.message:"TELEGRAM_PASSWORD_FAILED";
   }finally{
     telegramAuthBusy=false;
-    render();
+    if(view==="chat")render();
   }
 }
 
@@ -356,7 +356,7 @@ function renderTelegramChat(){
   }
 
   if(telegramChatStatus==="error"){
-    return '<div class="chat-telegram-state"><b>Telegram CHAT</b><span>'+escapeHtml(telegramChatError)+'</span><button class="tg-button" data-chat-retry type="button">Повторить</button></div>';
+    return '<div class="chat-telegram-state"><b>Telegram CHAT</b><span>'+escapeHtml(/^(Failed to fetch|NetworkError|Load failed|TELEGRAM_UNAVAILABLE)/i.test(telegramChatError)?T("chatOffline"):telegramChatError)+'</span><button class="tg-button" data-chat-retry type="button">'+T("retry")+'</button></div>';
   }
 
   if(telegramChatStatus!=="connected"){
@@ -382,7 +382,7 @@ function renderTelegramChat(){
     return '<article class="chat-tg-message '+(message.outgoing?"outgoing":"")+'" data-chat-message-key="'+escapeHtml(telegramMessageKey(message))+'"><b>'+escapeHtml(message.senderName)+'</b><p>'+telegramMessageText(message)+'</p>'+telegramMessageExpandControl(message)+'<time>'+new Date(message.date).toLocaleString()+'</time></article>';
   }).join("");
 
-  return '<div class="chat-telegram-shell"><aside class="chat-dialogs '+(telegramDialogsOpen?"is-open":"")+'"><div class="chat-dialogs-head"><b>Диалоги</b><div><button type="button" class="chat-refresh-button" data-chat-refresh aria-label="Обновить чаты" title="Обновить чаты" '+(telegramChatRefreshing?'disabled':'')+'>'+(telegramChatRefreshing?'…':'↻')+'</button><button type="button" class="chat-dialogs-close" data-chat-dialogs-close aria-label="Закрыть список чатов" title="Закрыть">×</button></div></div><div class="chat-dialog-list">'+chatRows+'</div></aside><section class="chat-conversation"><header><button type="button" class="chat-dialogs-toggle" data-chat-dialogs aria-label="Открыть список чатов" title="Чаты">☰</button><div class="chat-conversation-title"><b>'+escapeHtml(selected?.title||"Telegram")+'</b><small>'+escapeHtml(selected?.kind||"")+'</small></div></header><div class="chat-history" id="telegram-chat-history">'+messages+'<span class="chat-bottom-sentinel" data-chat-bottom-sentinel aria-hidden="true"></span><button class="chat-scroll-bottom" data-chat-bottom type="button" aria-label="Перейти вниз диалога" title="Перейти вниз диалога">↓</button></div><form id="telegram-message-form" class="chat-message-form"><input id="telegram-message-input" type="text" inputmode="text" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Сообщение"><button type="submit" aria-label="Отправить" title="Отправить">↗</button></form></section></div>';
+  return '<div class="chat-telegram-shell"><aside class="chat-dialogs '+(telegramDialogsOpen?"is-open":"")+'"><div class="chat-dialogs-head"><b>Диалоги</b><div><button type="button" class="chat-refresh-button" data-chat-refresh aria-label="Обновить чаты" title="Обновить чаты" '+(telegramChatRefreshing?'disabled':'')+'>'+(telegramChatRefreshing?'…':'↻')+'</button><button type="button" class="chat-dialogs-close" data-chat-dialogs-close aria-label="Закрыть список чатов" title="Закрыть">×</button></div></div><div class="chat-dialog-list">'+chatRows+'</div></aside><section class="chat-conversation"><header><button type="button" class="chat-dialogs-toggle" data-chat-dialogs aria-label="Открыть список чатов" title="Чаты">☰</button><div class="chat-conversation-title"><b>'+escapeHtml(selected?.title||"Telegram")+'</b><small>'+escapeHtml(selected?.kind||"")+'</small></div></header><div class="chat-history" id="telegram-chat-history">'+messages+'<span class="chat-bottom-sentinel" data-chat-bottom-sentinel aria-hidden="true"></span><button class="chat-scroll-bottom" data-chat-bottom type="button" aria-label="Перейти вниз диалога" title="Перейти вниз диалога">↓</button></div><form id="telegram-message-form" class="chat-message-form"><input id="telegram-message-input" data-draft-chat="'+escapeHtml(telegramSelectedChatId)+'" type="text" inputmode="text" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Сообщение"><button type="submit" aria-label="Отправить" title="Отправить">↗</button></form></section></div>';
 }
 
 let radioStations:readonly RadioBrowserStation[]=[];
@@ -455,15 +455,15 @@ function renderProfileCard(){
   const radioItems=Object.entries(s.radio.stations).sort((a,b)=>b[1].seconds-a[1].seconds).slice(0,3);
   const u=portalProfile.identity;
   const avatar=u.photoUrl?`<img class="profile-avatar profile-avatar-photo" src="${escapeHtml(u.photoUrl)}" alt="">`:`<span class="profile-avatar">${escapeHtml(profileInitial())}</span>`;
-  const liveHtml=liveItems.length?liveItems.map(([name,v])=>`<div class="profile-row"><span>${escapeHtml(name)}</span><small>${formatDuration(v.seconds)} · ${v.visits} виз.</small></div>`).join(""):`<p class="profile-empty">Пока нет просмотров.</p>`;
-  const radioHtml=radioItems.length?radioItems.map(([name,v])=>`<div class="profile-row"><span>${escapeHtml(name)}</span><small>${formatDuration(v.seconds)} · ${v.visits} прослуш.</small></div>`).join(""):`<p class="profile-empty">Пока нет прослушиваний.</p>`;
-  return `<div class="profile-overlay" data-profile-close><section class="profile-card profile-card-expanded" data-profile-card>
+  const liveHtml=liveItems.length?liveItems.map(([name,v])=>`<div class="profile-row"><span>${escapeHtml(name)}</span><small>${formatDuration(v.seconds)} · ${v.visits} ${T("visits")}</small></div>`).join(""):`<p class="profile-empty">${T("noViews")}</p>`;
+  const radioHtml=radioItems.length?radioItems.map(([name,v])=>`<div class="profile-row"><span>${escapeHtml(name)}</span><small>${formatDuration(v.seconds)} · ${v.visits} ${T("plays")}</small></div>`).join(""):`<p class="profile-empty">${T("noRadio")}</p>`;
+  return `<div class="profile-overlay" data-profile-close><section class="profile-card profile-card-expanded" data-profile-card role="dialog" aria-modal="true" aria-label="${T("profile")}">
     <button class="icon-button profile-close" data-profile-toggle type="button" aria-label="${T("close")}">${icon("close","profile-close-icon")}</button>
-    <div class="profile-identity">${avatar}<div><h2>${escapeHtml(PORTAL_NICKNAME)}</h2>${u.username?`<p>@${escapeHtml(u.username)}</p>`:"<p>Telegram profile</p>"}<small>${u.id?`Telegram ID · ${escapeHtml(String(u.id))}`:"Telegram identity not available"}</small></div></div>
-    <div class="profile-stat-grid"><div><b>${s.sessions}</b><small>Сессий</small></div><div><b>${s.game.launches}</b><small>Запусков GAME</small></div><div><b>${formatDuration(s.game.seconds)}</b><small>Время GAME</small></div><div><b>${formatDuration(s.live.totalSeconds)}</b><small>Просмотр LIVE</small></div><div><b>${formatDuration(s.radio.totalSeconds)}</b><small>Радио</small></div><div><b>${s.chat.messagesSent}</b><small>Сообщений CHAT</small></div></div>
+    <div class="profile-identity">${avatar}<div><h2>${escapeHtml(PORTAL_NICKNAME)}</h2>${u.username?`<p>@${escapeHtml(u.username)}</p>`:`<p>${T("telegramProfile")}</p>`}<small>${u.id?`Telegram ID · ${escapeHtml(String(u.id))}`:T("telegramIdentityUnavailable")}</small></div></div>
+    <div class="profile-stat-grid"><div><b>${s.sessions}</b><small>${T("sessions")}</small></div><div><b>${s.game.launches}</b><small>${T("gameLaunches")}</small></div><div><b>${formatDuration(s.game.seconds)}</b><small>${T("gameTime")}</small></div><div><b>${formatDuration(s.live.totalSeconds)}</b><small>${T("liveTime")}</small></div><div><b>${formatDuration(s.radio.totalSeconds)}</b><small>${T("radioTime")}</small></div><div><b>${s.chat.messagesSent}</b><small>${T("chatMessages")}</small></div></div>
     <div class="profile-section"><h3>LIVE</h3>${liveHtml}</div>
     <div class="profile-section"><h3>RADIO</h3>${radioHtml}</div>
-    <div class="profile-section"><h3>GAME</h3><div class="profile-row"><span>Игровое время</span><small>${formatDuration(s.game.seconds)}</small></div><div class="profile-row"><span>Запуски</span><small>${s.game.launches}</small></div></div>
+    <div class="profile-section"><h3>GAME</h3><div class="profile-row"><span>${T("playTime")}</span><small>${formatDuration(s.game.seconds)}</small></div><div class="profile-row"><span>${T("launches")}</span><small>${s.game.launches}</small></div></div>
     
   </section></div>`;
 }
@@ -488,7 +488,7 @@ function renderPortalToolbar(){
   <nav class="portal-toolbar" aria-label="FREEzzz navigation">
     <div class="portal-toolbar-main">
       <div class="portal-toolbar-nav" role="tablist">
-        ${items.map(([target,iconName,label])=>`<button class="portal-toolbar-item ${view===target||(target==="home"&&view==="echo9")?"active":""}" data-view="${target}" type="button" role="tab" aria-selected="${view===target||(target==="home"&&view==="echo9")}" aria-label="${label}" title="${label}">${icon(iconName,"portal-toolbar-icon")}<span class="portal-toolbar-label">${label}</span></button>`).join("")}
+        ${items.map(([target,iconName,label])=>`<button class="portal-toolbar-item ${view===target||(target==="home"&&["echo9","ai","pinterest"].includes(view))?"active":""}" data-view="${target}" type="button" role="tab" aria-selected="${view===target||(target==="home"&&["echo9","ai","pinterest"].includes(view))}" aria-label="${label}" title="${label}">${icon(iconName,"portal-toolbar-icon")}<span class="portal-toolbar-label">${label}</span></button>`).join("")}
         <a class="portal-toolbar-item portal-toolbar-studio" href="./procedural-studio.html" style="text-decoration:none" aria-label="STUDIO" title="FREEzzz Procedural Studio">${icon("editor","portal-toolbar-icon")}<span class="portal-toolbar-label">STUDIO</span></a>
       </div>
     </div>
@@ -509,6 +509,10 @@ function renderRadioHomePopup():string{
 
 function render(){
   const previousRenderedView=lastRenderedView;
+  const draft=document.querySelector<HTMLInputElement>("#telegram-message-input");
+  const previousHome=document.querySelector<HTMLElement>("[data-home-pager]");
+  const page=previousHome?.dataset.activeHomeScreen;
+  const scrollTop=previousHome?.querySelector('[data-home-screen][aria-hidden="false"]')?.scrollTop||0;
   let body="";
 
   if(view==="home"){
@@ -540,9 +544,9 @@ function render(){
             </div>
           </section>
           <section class="home-screen-page home-catalog-page" data-home-screen="1" aria-label="Каталог всех модулей">
-            <header class="home-catalog-heading"><span>MODULES / КАТАЛОГ</span><small>ALL TOOLS · CREATIVE · LABS · GAMES</small></header>
+            <header class="home-catalog-heading"><span>${T("catalogTitle")}</span><small>${T("catalogSubtitle")}</small></header>
             <div class="home-screen-grid" data-home-grid="1">
-              <a class="card home-card portal-block home-studio" href="./procedural-studio.html" style="position:relative;background:linear-gradient(135deg,#071c27,#11182a);border:1px solid #20f4e7;text-decoration:none" data-portal-card="studio" data-portal-block="studio" aria-label="FREEzzz Procedural Studio"><span class="home-card-title" style="top:12px;left:12px;font-size:clamp(20px,4vw,40px)!important">FREEzzz STUDIO</span><span style="position:absolute;left:13px;bottom:12px;color:#20f4e7;font-size:11px;letter-spacing:1.5px">PROCEDURAL MUSIC · WAV EXPORT</span></a>
+              <a class="card home-card portal-block home-studio" href="./procedural-studio.html" data-portal-card="studio" data-portal-block="studio" aria-label="FREEzzz Procedural Studio"><span class="home-card-title">FREEzzz STUDIO</span><span class="home-module-description">PROCEDURAL MUSIC · WAV EXPORT</span></a>
               ${homeModuleCard("drive-and-listen","DRIVE & LISTEN","VIRTUAL CITIES · LOCAL RADIO","./drive-and-listen.html","♫")}
               ${homeModuleCard("echo9","ECHO-9","SCI-FI · ANIMATION · STORY","./echo9.html","✧")}
               ${homeModuleCard("notable-people","NOTABLE PEOPLE","PEOPLE · BIRTHPLACES · WORLD MAP","./notable-people.html","◎")}
@@ -556,25 +560,25 @@ function render(){
               ${homeModuleCard("orbit-blueprint","ORBIT BLUEPRINT","SPACECRAFT · ORBITAL DESIGN","./orbit-blueprint.html","◌")}
               ${homeModuleCard("retro-console","RETRO CONSOLE","CLASSIC GAMES · CONSOLE LAB","./retro-console.html","▣")}
 
-              <a class="card home-card portal-block home-shadowos" href="./games/shadow-os/index.html" data-portal-card="shadowos" data-portal-block="shadowos" aria-label="ShadowOS: Теневая Дипломатия" style="position:relative;overflow:hidden;background:linear-gradient(135deg,#070c09,#101a13 62%,#18261a);border:1px solid #a6ff83;text-decoration:none;min-height:150px">
-                <span class="home-card-title" style="top:12px;left:12px;font-size:clamp(22px,4.8vw,40px)!important;letter-spacing:.08em;color:#a6ff83">SHADOWOS</span>
-                <span style="position:absolute;left:13px;bottom:31px;color:#c4d6c8;font:10px ui-monospace,monospace;letter-spacing:1px">ТЕНЕВАЯ ДИПЛОМАТИЯ</span>
-                <span style="position:absolute;left:13px;bottom:12px;color:#a6ff83;font:9px ui-monospace,monospace;letter-spacing:1.2px">2007—2027 · SECURE NODE ↗</span>
+              <a class="card home-card portal-block home-shadowos" href="./games/shadow-os/index.html" data-portal-card="shadowos" data-portal-block="shadowos" aria-label="ShadowOS: Теневая Дипломатия">
+                <span class="home-card-title">SHADOWOS</span>
+                <span class="home-module-description">ТЕНЕВАЯ ДИПЛОМАТИЯ</span>
+                <span class="home-module-description">2007—2027 · SECURE NODE ↗</span>
               </a>
-              <a class="card home-card portal-block home-osiris" href="https://osirisai.live/" target="_blank" rel="noopener noreferrer" data-portal-card="osiris" data-portal-block="osiris" aria-label="OSIRIS AI LIVE" style="position:relative;overflow:hidden;background:#030711;border:1px solid #63eaff;text-decoration:none;min-height:150px">
+              <a class="card home-card portal-block home-osiris" href="https://osirisai.live/" target="_blank" rel="noopener noreferrer" data-portal-card="osiris" data-portal-block="osiris" aria-label="OSIRIS AI LIVE">
                 ${persistentBackgroundVideo("osiris","./videos/hud-background.mp4","home-card-background-video")}
                 <span class="home-card-background-overlay" aria-hidden="true"></span>
-                <span class="home-card-title" style="top:12px;left:12px;font-size:clamp(24px,5vw,44px)!important;letter-spacing:.12em">OSIRIS</span>
+                <span class="home-card-title">OSIRIS</span>
                 <span class="osiris-card-label">GLOBAL MONITOR</span>
                 <span class="osiris-card-open">OPEN ↗</span>
               </a>
-              <a class="card home-card portal-block home-phet-lab" href="./phet-lab.html" data-portal-card="phet-lab" data-portal-block="phet-lab" aria-label="PHET LAB" style="position:relative;overflow:hidden;background:linear-gradient(135deg,#071a24,#111d2b 68%,#193b3b);border:1px solid #a6ff83;text-decoration:none;min-height:150px">
-                <span class="home-card-title" style="top:12px;left:12px;font-size:clamp(22px,4.8vw,40px)!important;letter-spacing:.08em">PhET LAB</span>
-                <span style="position:absolute;left:13px;bottom:12px;color:#a6ff83;font:10px ui-monospace,monospace;letter-spacing:1.2px">112 SCIENCE SIMULATIONS · HTML5</span>
+              <a class="card home-card portal-block home-phet-lab" href="./phet-lab.html" data-portal-card="phet-lab" data-portal-block="phet-lab" aria-label="PHET LAB">
+                <span class="home-card-title">PhET LAB</span>
+                <span class="home-module-description">112 SCIENCE SIMULATIONS · HTML5</span>
               </a>
-              <a class="card home-card portal-block home-economy-lab" href="./economy-lab.html" data-portal-card="economy-lab" data-portal-block="economy-lab" aria-label="ECONOMY LAB" style="position:relative;overflow:hidden;background:linear-gradient(135deg,#07191f,#10151e 68%,#142c2b);border:1px solid #66fcf1;text-decoration:none;min-height:150px">
-                <span class="home-card-title" style="top:12px;left:12px;font-size:clamp(22px,4.8vw,40px)!important;letter-spacing:.08em">ECONOMY LAB</span>
-                <span style="position:absolute;left:13px;bottom:12px;color:#66fcf1;font:10px ui-monospace,monospace;letter-spacing:1.2px">OPEN MODELS · ECONOMIC SIMULATION</span>
+              <a class="card home-card portal-block home-economy-lab" href="./economy-lab.html" data-portal-card="economy-lab" data-portal-block="economy-lab" aria-label="ECONOMY LAB">
+                <span class="home-card-title">ECONOMY LAB</span>
+                <span class="home-module-description">OPEN MODELS · ECONOMIC SIMULATION</span>
               </a>
               ${homeModuleCard("electronics-lab","ELECTRONICS LAB","ARDUINO · ESP32 · WOKWI","./electronics-lab.html","⌁")}
               ${homeModuleCard("old-maps-online","OLD MAPS ONLINE","HISTORICAL MAPS · GEOSEARCH","./old-maps-online.html","⌖")}
@@ -639,10 +643,9 @@ function render(){
     <div class="app-shell">
       <div class="portal-workspace ${view==="home"?"portal-home-workspace":"portal-route-workspace"}${view==="echo9"?" portal-echo9-workspace":""}${view==="ai"?" portal-ai-workspace":""}${hudHidden?" portal-hud-hidden":""}">
         ${renderPortalToolbar()}
-        <main>${body}</main>\n        <button class="portal-hud-toggle" data-hud-toggle type="button" aria-label="${hudHidden?"Показать нижний бар":"Скрыть нижний бар"}" title="${hudHidden?"Показать нижний бар":"Скрыть нижний бар"}" aria-pressed="${hudHidden}">${icon(hudHidden?"hudUp":"hudDown","portal-hud-toggle-icon")}</button>
+        <main>${body}</main>\n        <button class="portal-hud-toggle" data-hud-toggle type="button" aria-label="${hudHidden?T("showBar"):T("hideBar")}" title="${hudHidden?T("showBar"):T("hideBar")}" aria-pressed="${hudHidden}">${icon(hudHidden?"hudUp":"hudDown","portal-hud-toggle-icon")}</button>
       </div>
       
-      ${profileOpen?renderProfileCard():""}
       ${renderRadioHomePopup()}
     </div>`;
 
@@ -660,18 +663,56 @@ function render(){
   window.dispatchEvent(new CustomEvent("freezzz:portal-render"));
   mountPersistentBackgroundVideos();
   bind();
+  if(draft?.value && view==="chat" && draft.dataset.draftChat===telegramSelectedChatId){
+    const replacement=document.querySelector<HTMLInputElement>("#telegram-message-input");
+    if(replacement)replacement.value=draft.value;
+  }
   if(view==="home"){
     const homeGrid=document.querySelector<HTMLElement>(".home-portal");
-    if(homeGrid)bindHomeGridShift(homeGrid);
+    if(homeGrid){
+      bindHomeGridShift(homeGrid, page==="1"?1:0);
+      const active=homeGrid.querySelector<HTMLElement>('[data-home-screen][aria-hidden="false"]');
+      if(active)active.scrollTop=scrollTop;
+    }
   }
   bindHudTouchGesture();
   updateHomeClock();
+  syncProfileOverlay();
+}
+
+let profileTrigger:HTMLElement|null=null;
+function setProfileOpen(open:boolean,trigger?:HTMLElement){
+  if(open)profileTrigger=trigger||null;
+  profileOpen=open;
+  zenithKernel.patchSystemState({profileOpen});
+  portalEvents.emit("profile:toggled",{open:profileOpen});
+  syncProfileOverlay();
+  if(!open){
+    profileTrigger?.focus({preventScroll:true});
+    profileTrigger=null;
+  }
+}
+function syncProfileOverlay(){
+  const shell=document.querySelector<HTMLElement>("#app .app-shell");
+  const workspace=shell?.querySelector<HTMLElement>(".portal-workspace");
+  if(!shell||!workspace)return;
+  workspace.inert=profileOpen;
+  shell.querySelector(".profile-overlay")?.remove();
+  if(profileOpen){
+    shell.insertAdjacentHTML("beforeend",renderProfileCard());
+    const close=shell.querySelector<HTMLButtonElement>(".profile-close");
+    close?.addEventListener("click",()=>setProfileOpen(false));
+    close?.focus({preventScroll:true});
+  }
   bindTelegramBackButton(view!=="home" || profileOpen,()=>{
-    if(profileOpen){profileOpen=false;portalEvents.emit("profile:toggled",{open:false});render();return;}
+    if(profileOpen){setProfileOpen(false);return;}
     const result=zenithKernel.back();
     portalEvents.emit("navigation:changed",{view:result.current});
   });
 }
+window.addEventListener("keydown",event=>{
+  if(profileOpen&&event.key==="Escape")setProfileOpen(false);
+});
 
 function streamAvatarMarkup(stream:typeof streams[number],className=""):string{
   const urls=streamAvatarSources(stream);
@@ -696,9 +737,12 @@ function homeCard(v:Exclude<View,"home">){
   };
   const background=backgrounds[v];
   const titles:Record<string,string>={live:"LIVE",chat:"CHAT",game:"GAME",radio:"RADIO",library:"LIBRARY",ai:"FREEzzz AI",pinterest:"AI VIDEO"};
+  const emblem=v==="ai"
+    ? '<path d="M31 6Q33 30 55 32Q33 34 31 58Q29 34 7 32Q29 30 31 6Z" fill="currentColor" fill-opacity=".2"/><path d="M50 4V20M42 12H58M11 45V55M6 50H16"/>'
+    : '<rect x="4" y="12" width="56" height="40" rx="9"/><path d="M26 23 42 32 26 41Z" fill="currentColor" fill-opacity=".3"/>';
   const title=titles[v];
   return `<div class="card home-card portal-block home-${v}" data-portal-card="${v}" data-portal-block="${v}" data-view="${v}" role="button" tabindex="0" aria-label="${title}">
-    ${background?`${persistentBackgroundVideo("card-"+v,background,"home-card-background-video")}`:""}
+    ${background?`${persistentBackgroundVideo("card-"+v,background,"home-card-background-video")}`:`<svg class="tile-emblem" aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${emblem}</svg>`}
     <span class="home-card-title">${title}</span>
   </div>`;
 }
@@ -804,7 +848,7 @@ window.addEventListener("freezzz:radio-select",event=>{
       await loadTelegramChats();
     }catch(error){
       telegramChatError=error instanceof Error?error.message:"TELEGRAM_SEND_FAILED";
-      render();
+      if(view==="chat")render();
     }
   });
 window.addEventListener("freezzz:telegram-chat-request",async event=>{
@@ -879,10 +923,10 @@ portalEvents.on("navigation:changed",payload=>{
     if(!navigation.accepted)return;
   }
   flushActivityTracking();
+  if(view!==zenithKernel.snapshot.view)window.dispatchEvent(new CustomEvent("freezzz:route-leave"));
   view=zenithKernel.snapshot.view;
   render();
 });
-window.addEventListener("resize",()=>{ if(view==="home")render(); });
 window.addEventListener("online",()=>zenithKernel.patchSystemState({online:true}));
 window.addEventListener("offline",()=>zenithKernel.patchSystemState({online:false}));
 window.setInterval(()=>flushActivityTracking(),15000);
@@ -896,7 +940,7 @@ function bindHudTouchGesture(){
   const begin=(x:number,y:number,target:EventTarget|null)=>{
     startX=x;startY=y;tracking=true;triggered=false;
     const element=target as HTMLElement|null;
-    startedInHudZone=Boolean(element?.closest?.(".portal-toolbar"))||y>=window.innerHeight-160;
+    startedInHudZone=Boolean(element?.closest?.(".portal-toolbar"));
   };
   const move=(x:number,y:number)=>{
     if(!tracking||triggered)return;
@@ -961,10 +1005,24 @@ function setHudHidden(hidden:boolean){
   zenithKernel.patchSystemState({hudHidden});
   const workspace=document.querySelector<HTMLElement>(".portal-workspace");
   workspace?.classList.toggle("portal-hud-hidden",hudHidden);
+  const control=workspace?.querySelector<HTMLButtonElement>("[data-hud-toggle]");
+  if(control){
+    control.title=hidden?T("showBar"):T("hideBar");
+    control.setAttribute("aria-label",control.title);
+    control.setAttribute("aria-pressed",String(hidden));
+    control.innerHTML=icon(hidden?"hudUp":"hudDown","portal-hud-toggle-icon");
+  }
 }
 function toggleHud(){
   setHudHidden(!hudHidden);
 }
+window.addEventListener("freezzz:live-catalog-changed",()=>{
+  if(view!=="live")return;
+  // Retain the status element while the optional server confirmation is pending.
+  const status=document.querySelector<HTMLElement>("[data-live-form-error]");
+  render();
+  if(status)document.querySelector(".live-catalog-tools")?.after(status);
+});
 window.addEventListener("freezzz:open-chat-selector",()=>{
   windowsCloseChatPopup();
   telegramDialogsOpen=true;
@@ -974,6 +1032,7 @@ function windowsCloseChatPopup(){
   window.dispatchEvent(new CustomEvent("freezzz:close-chat-popup"));
 }
 function bind(){
+  document.querySelector("[data-hud-toggle]")?.addEventListener("click",toggleHud);
   if(radioHomePopupOpen)mountRadioMap();
   if(view==="radio")bindWorldRadioPanel(()=>{requestAnimationFrame(()=>mountRadioMap());});
   bindUniversalPortalPress();
@@ -1020,27 +1079,19 @@ function bind(){
       portalEvents.emit("navigation:changed",{view:next});
     };
     x.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();navigate();});
-    x.addEventListener("keydown",function(e){if(e.key!=="Enter"&&e.key!==" ")return;e.preventDefault();e.stopPropagation();navigate();});
+    x.addEventListener("keydown",function(e){if(e.key!=="Enter"&&e.key!==" ")return;e.preventDefault();e.stopPropagation();x.click();});
   });
   document.querySelectorAll<HTMLElement>("[data-radio-popup-close]").forEach(x=>x.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();radioHomePopupOpen=false;render();}));
   document.querySelector<HTMLElement>("[data-radio-popup-backdrop]")?.addEventListener("click",e=>{if(e.target===e.currentTarget){radioHomePopupOpen=false;render();}});
-  document.querySelectorAll<HTMLElement>("[data-profile-toggle]").forEach(function(x){
-    x.onclick=function(e){e.preventDefault();e.stopPropagation();profileOpen=!profileOpen;zenithKernel.patchSystemState({profileOpen});portalEvents.emit("profile:toggled",{open:profileOpen});render();};
+  document.querySelectorAll<HTMLElement>("[data-profile-toggle]").forEach(x=>{
+    x.onclick=e=>{e.preventDefault();e.stopPropagation();setProfileOpen(true,x);};
     if(x.getAttribute("role")==="button"){
-      x.onkeydown=function(e){
+      x.onkeydown=e=>{
         if(e.key!=="Enter"&&e.key!==" ")return;
         e.preventDefault();
-        e.stopPropagation();
-        profileOpen=!profileOpen;
-        render();
+        x.click();
       };
     }
-  });
-  document.querySelectorAll<HTMLElement>("[data-profile-close]").forEach(function(x){
-    x.onclick=function(){profileOpen=false;render();};
-  });
-  document.querySelectorAll<HTMLElement>("[data-profile-card]").forEach(function(x){
-    x.onclick=function(e){e.stopPropagation();};
   });
   document.querySelectorAll<HTMLImageElement>("[data-stream-avatar]").forEach(function(img){
     img.addEventListener("error",function(){
@@ -1086,7 +1137,7 @@ function bind(){
       event.preventDefault();event.stopPropagation();
       const next=button.dataset.lang;
       if(next!=="RU"&&next!=="DE"&&next!=="EN")return;
-      if(lang===next){languageMenuOpen=false;render();return;}
+      if(lang===next){languageMenuOpen=false;return;}
       lang=next;
       zenithKernel.setLanguage(next);
       languageMenuOpen=false;
@@ -1176,7 +1227,7 @@ function bind(){
     const telegramMessageInput=document.querySelector<HTMLInputElement>("#telegram-message-input");
     telegramMessageInput?.addEventListener("pointerdown",e=>{e.stopPropagation();});
     telegramMessageInput?.addEventListener("click",e=>{e.stopPropagation();window.setTimeout(()=>telegramMessageInput.focus(),0);});
-    document.querySelector("#telegram-message-form")?.addEventListener("submit",async e=>{e.preventDefault();const input=document.querySelector<HTMLInputElement>("#telegram-message-input");const message=input?.value.trim()||"";if(!message||!telegramSelectedChatId)return;try{await telegramChatClient.sendMessage(telegramSelectedChatId,message);recordChatMessage(portalProfile);if(input)input.value="";await loadTelegramMessages(telegramSelectedChatId);await loadTelegramChats();}catch(error){telegramChatError=error instanceof Error?error.message:"TELEGRAM_SEND_FAILED";render();}});
+    document.querySelector("#telegram-message-form")?.addEventListener("submit",async e=>{e.preventDefault();const input=document.querySelector<HTMLInputElement>("#telegram-message-input");const message=input?.value.trim()||"";if(!message||!telegramSelectedChatId)return;try{await telegramChatClient.sendMessage(telegramSelectedChatId,message);recordChatMessage(portalProfile);if(input)input.value="";await loadTelegramMessages(telegramSelectedChatId);await loadTelegramChats();}catch(error){telegramChatError=error instanceof Error?error.message:"TELEGRAM_SEND_FAILED";if(view==="chat")render();}});
   }
   if(view==="library"){
     bindLibraryView();
